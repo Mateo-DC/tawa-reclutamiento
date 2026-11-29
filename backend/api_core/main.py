@@ -12,6 +12,7 @@ from api_core.core.db import cerrar_motor
 from api_core.core.errores import registrar_manejadores
 from api_core.core.logging import configurar_logging
 from api_core.core.middleware import MiddlewareObservabilidad
+from api_core.identidad.router import router_auth, router_usuarios
 from api_core.salud.router import router as router_salud
 
 PREFIJO = "/api/v1"
@@ -46,6 +47,8 @@ def crear_app() -> FastAPI:
         )
     registrar_manejadores(app)
     app.include_router(router_salud, prefix=PREFIJO)
+    app.include_router(router_auth, prefix=PREFIJO)
+    app.include_router(router_usuarios, prefix=PREFIJO)
 
     @app.get("/metrics", include_in_schema=False)
     async def metricas() -> Response:  # solo red interna: Nginx no lo expone

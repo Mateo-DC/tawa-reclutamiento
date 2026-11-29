@@ -1,6 +1,6 @@
 """SQLAlchemy 2 asincrono. El motor se crea de forma perezosa para facilitar las pruebas."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 
 from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import (
@@ -44,7 +44,7 @@ def obtener_motor() -> AsyncEngine:
     return _motor
 
 
-async def obtener_sesion() -> AsyncIterator[AsyncSession]:
+async def obtener_sesion() -> AsyncGenerator[AsyncSession]:
     obtener_motor()
     if _fabrica is None:  # pragma: no cover - obtener_motor() siempre la inicializa
         raise RuntimeError("Fabrica de sesiones no inicializada")

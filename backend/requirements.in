@@ -8,3 +8,7 @@ asyncpg
 alembic
 redis
 prometheus-client
+argon2-cffi
+PyJWT
+cryptography
+email-validator

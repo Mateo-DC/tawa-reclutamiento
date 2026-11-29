@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -57,6 +58,9 @@ class Usuario(Base):
         Boolean, nullable=False, server_default=text("false")
     )
     secreto_mfa: Mapped[bytes | None] = mapped_column(LargeBinary)
+    mfa_ultimo_paso: Mapped[int | None] = mapped_column(
+        BigInteger
+    )  # anti-repeticion de codigos TOTP
 
     # Aislamiento por cliente. La FK a cliente.id_cliente se agrega en la Etapa 2.
     id_cliente: Mapped[Any | None] = mapped_column(UUID(as_uuid=True))
@@ -86,3 +90,50 @@ class Reclutador(Base):
     cargo: Mapped[str | None] = mapped_column(String(80))
 
     usuario: Mapped[Usuario] = relationship(back_populates="reclutador")
+
+
+class TokenRefresco(Base):
+    """Token de refresco opaco. Solo se guarda su SHA-256. Rotacion en cada uso; `familia` agrupa la cadena."""
+
+    __tablename__ = "token_refresco"
+
+    id_token: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    id_usuario: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("usuario.id_usuario", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    familia: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), nullable=False, index=True
+    )
+    hash_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revocado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CodigoRecuperacionMfa(Base):
+    """Codigo de recuperacion de un solo uso (solo se guarda su HMAC)."""
+
+    __tablename__ = "codigo_recuperacion_mfa"
+
+    id_codigo: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    id_usuario: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("usuario.id_usuario", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    hash_codigo: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

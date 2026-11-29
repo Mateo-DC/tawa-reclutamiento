@@ -62,6 +62,11 @@ services:
       TAWA_BASE_DATOS_URL: postgresql+asyncpg://tawa_app:${TAWA_APP_CLAVE}@postgres:5432/${POSTGRES_DB}
       TAWA_REDIS_URL: redis://:${REDIS_CLAVE}@redis:6379/0
       TAWA_CORS_ORIGENES: ${TAWA_CORS_ORIGENES:-}
+      # SV-07: secretos solo por entorno (sin valores por defecto)
+      TAWA_JWT_SECRETO: ${TAWA_JWT_SECRETO:?defina TAWA_JWT_SECRETO}
+      TAWA_CLAVE_CIFRADO: ${TAWA_CLAVE_CIFRADO:?defina TAWA_CLAVE_CIFRADO}
+      # La red interna solo la alcanzan nuestros contenedores: se acepta X-Forwarded-For de Nginx
+      TAWA_PROXIES_CONFIABLES: ${TAWA_PROXIES_CONFIABLES:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
     depends_on:
       migrar: {condition: service_completed_successfully}
       redis: {condition: service_healthy}

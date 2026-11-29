@@ -1,8 +1,10 @@
 """Configuracion por entorno. Los secretos llegan solo por variables de entorno (PA-04)."""
 
+import base64
+import binascii
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,9 +25,37 @@ class Configuracion(BaseSettings):
     # Origenes CORS separados por coma. Vacio = ningun origen cruzado permitido.
     cors_origenes: str = ""
 
+    # --- SV-07 Identidad y acceso (sin valores por defecto: los secretos solo por entorno) ---
+    jwt_secreto: str = Field(min_length=32)
+    jwt_emisor: str = "tawa-reclutamiento"
+    jwt_acceso_minutos: int = Field(default=15, ge=1, le=60)  # RNF-03: 15 min
+    jwt_preauth_minutos: int = Field(default=5, ge=1, le=15)
+    refresco_dias: int = Field(default=7, ge=1, le=30)
+    max_intentos: int = Field(default=5, ge=1)  # RNF-03: bloqueo tras 5 intentos
+    bloqueo_minutos: int = Field(default=15, ge=1)
+    clave_cifrado: str  # AES-256-GCM: 32 bytes en base64 (openssl rand -base64 32)
+    # Redes (CIDR, separadas por coma) cuyo X-Forwarded-For se acepta para registrar la IP de origen.
+    proxies_confiables: str = ""
+    # Archivo opcional (una clave por linea) que amplia la lista local de claves prohibidas.
+    claves_prohibidas_archivo: str | None = None
+
     # Pool de conexiones
     bd_pool_tamano: int = 10
     bd_pool_desborde: int = 5
+
+    @field_validator("clave_cifrado")
+    @classmethod
+    def _validar_clave_cifrado(cls, v: str) -> str:
+        try:
+            if len(base64.b64decode(v, validate=True)) != 32:
+                raise ValueError
+        except (binascii.Error, ValueError):
+            raise ValueError("clave_cifrado debe ser base64 de exactamente 32 bytes") from None
+        return v
+
+    @property
+    def clave_cifrado_bytes(self) -> bytes:
+        return base64.b64decode(self.clave_cifrado)
 
     @property
     def lista_cors(self) -> list[str]:

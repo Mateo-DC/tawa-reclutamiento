@@ -3,65 +3,14 @@ postgresql://postgres@127.0.0.1:5432/postgres
 Verifica: migracion limpia, ausencia de deriva modelo/BD, inmutabilidad de auditoria y privilegios minimos.
 """
 
-import os
-import secrets
-import subprocess
-import sys
-from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
-
 import asyncpg
 import pytest
 
-URL_ADMIN = os.environ.get("TAWA_TEST_PG_URL")
+from tests.pg_util import ROL_APP, URL_ADMIN
+from tests.pg_util import alembic as _alembic
+from tests.pg_util import con_bd as _con_bd
+
 pytestmark = [pytest.mark.integracion, pytest.mark.skipif(not URL_ADMIN, reason="sin TAWA_TEST_PG_URL")]
-RAIZ = Path(__file__).resolve().parents[1]
-ROL_APP = "tawa_app_test"
-
-
-def _con_bd(url: str, bd: str, usuario: str | None = None, clave: str | None = None) -> str:
-    p = urlsplit(url)
-    host = p.hostname or "127.0.0.1"
-    cred = ""
-    if usuario:
-        cred = f"{usuario}:{clave}@" if clave else f"{usuario}@"
-    elif p.username:
-        cred = f"{p.username}:{p.password}@" if p.password else f"{p.username}@"
-    netloc = f"{cred}{host}" + (f":{p.port}" if p.port else "")
-    return urlunsplit((p.scheme, netloc, f"/{bd}", "", ""))
-
-
-def _alembic(bd_url: str, *args: str) -> subprocess.CompletedProcess[str]:
-    entorno = {
-        **os.environ,
-        "TAWA_BD_MIGRACION_URL": bd_url.replace("postgresql://", "postgresql+asyncpg://"),
-        "TAWA_BD_ROL_APP": ROL_APP,
-    }
-    return subprocess.run(
-        [sys.executable, "-m", "alembic", *args],
-        cwd=RAIZ,
-        env=entorno,
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-
-
-@pytest.fixture
-async def bd():
-    nombre = f"tawa_t_{secrets.token_hex(4)}"
-    admin = await asyncpg.connect(URL_ADMIN)
-    await admin.execute(f"DROP ROLE IF EXISTS {ROL_APP}")
-    await admin.execute(f"CREATE ROLE {ROL_APP} LOGIN PASSWORD 'app_pw'")
-    await admin.execute(f"CREATE DATABASE {nombre}")
-    url = _con_bd(URL_ADMIN, nombre)
-    r = _alembic(url, "upgrade", "head")
-    assert r.returncode == 0, r.stderr
-    yield url, nombre
-    await admin.execute(f"DROP DATABASE {nombre} WITH (FORCE)")
-    await admin.execute(f"DROP ROLE IF EXISTS {ROL_APP}")
-    await admin.close()
 
 
 async def _sembrar(conn) -> tuple[object, int]:
