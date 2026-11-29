@@ -1,0 +1,83 @@
+# Pruebas unitarias de las reglas:  promtool test rules infra/prometheus/alertas_test.yml
+rule_files: [alertas.yml]
+evaluation_interval: 1m
+tests:
+  - name: ApiCaida se dispara tras 1 min sin respuesta
+    interval: 1m
+    input_series:
+      - series: 'up{job="api-core"}'
+        values: "1 1 0 0 0 0"
+    alert_rule_test:
+      - {eval_time: 2m, alertname: ApiCaida, exp_alerts: []}
+      - eval_time: 4m
+        alertname: ApiCaida
+        exp_alerts:
+          - exp_labels: {severidad: critica, job: api-core}
+            exp_annotations:
+              resumen: "api-core no responde al scrape de Prometheus"
+              impacto: "Disponibilidad RNF-05 (>= 99 % en horario laboral)"
+
+  - name: ErroresAltos solo supera el 1 % sostenido
+    interval: 1m
+    input_series:
+      # 100 solicitudes/min en total, 3/min con 500 => 3 %
+      - series: 'http_solicitudes_total{metodo="GET",ruta="/x",estado="200"}'
+        values: "0+97x20"
+      - series: 'http_solicitudes_total{metodo="GET",ruta="/x",estado="500"}'
+        values: "0+3x20"
+    alert_rule_test:
+      - {eval_time: 4m, alertname: ErroresAltos, exp_alerts: []}
+      - eval_time: 12m
+        alertname: ErroresAltos
+        exp_alerts:
+          - exp_labels: {severidad: alta}
+            exp_annotations: {resumen: "Mas del 1 % de respuestas 5xx en 5 min (umbral RNF-02)"}
+
+  - name: Sin 5xx no hay alerta de errores
+    interval: 1m
+    input_series:
+      - series: 'http_solicitudes_total{metodo="GET",ruta="/x",estado="200"}'
+        values: "0+100x20"
+    alert_rule_test:
+      - {eval_time: 15m, alertname: ErroresAltos, exp_alerts: []}
+
+  - name: LatenciaP95Alta con p95 de ~4 s
+    interval: 1m
+    input_series:
+      # todas las observaciones caen en el bucket (3, 5]
+      - series: 'http_latencia_segundos_bucket{metodo="GET",ruta="/x",le="3"}'
+        values: "0+0x30"
+      - series: 'http_latencia_segundos_bucket{metodo="GET",ruta="/x",le="5"}'
+        values: "0+60x30"
+      - series: 'http_latencia_segundos_bucket{metodo="GET",ruta="/x",le="+Inf"}'
+        values: "0+60x30"
+    alert_rule_test:
+      - {eval_time: 8m, alertname: LatenciaP95Alta, exp_alerts: []}
+      - eval_time: 20m
+        alertname: LatenciaP95Alta
+        exp_alerts:
+          - exp_labels: {severidad: alta}
+            exp_annotations: {resumen: "Latencia p95 por encima de 3 s durante 10 min (umbral RNF-02)"}
+
+  - name: Latencia sana no alerta
+    interval: 1m
+    input_series:
+      - series: 'http_latencia_segundos_bucket{metodo="GET",ruta="/x",le="0.25"}'
+        values: "0+60x30"
+      - series: 'http_latencia_segundos_bucket{metodo="GET",ruta="/x",le="+Inf"}'
+        values: "0+60x30"
+    alert_rule_test:
+      - {eval_time: 25m, alertname: LatenciaP95Alta, exp_alerts: []}
+
+  - name: BaseDeDatosNoDisponible
+    interval: 1m
+    input_series:
+      - series: "bd_disponible"
+        values: "1 0 0 0 0"
+    alert_rule_test:
+      - {eval_time: 1m, alertname: BaseDeDatosNoDisponible, exp_alerts: []}
+      - eval_time: 4m
+        alertname: BaseDeDatosNoDisponible
+        exp_alerts:
+          - exp_labels: {severidad: critica}
+            exp_annotations: {resumen: "api-core no puede consultar PostgreSQL"}

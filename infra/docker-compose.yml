@@ -2,6 +2,20 @@
 # Uso: cp .env.example .env  (completar secretos)  &&  docker compose up -d --build
 name: tawa-reclutamiento
 
+# Configuracion de pgBackRest solo por variables de entorno (sin archivos con secretos). Compartida por postgres y backup.
+x-pgbackrest: &pgbackrest
+  PGBACKREST_STANZA: tawa
+  PGBACKREST_PG1_PATH: /var/lib/postgresql/data
+  PGBACKREST_PG1_USER: ${POSTGRES_SUPERUSUARIO:?defina POSTGRES_SUPERUSUARIO}
+  PGBACKREST_REPO1_PATH: /var/lib/pgbackrest   # produccion: PGBACKREST_REPO1_TYPE=s3|sftp (destino pendiente, ver docs/operacion-respaldos.md)
+  PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+  PGBACKREST_REPO1_CIPHER_PASS: ${PGBACKREST_CLAVE_CIFRADO:?defina PGBACKREST_CLAVE_CIFRADO}
+  PGBACKREST_REPO1_RETENTION_FULL: "4"
+  PGBACKREST_REPO1_RETENTION_DIFF: "7"
+  PGBACKREST_LOG_PATH: /var/log/pgbackrest
+  PGBACKREST_LOG_LEVEL_CONSOLE: warn
+  PGBACKREST_START_FAST: "y"
+
 x-backend: &backend
   build: ../backend
   restart: unless-stopped
@@ -9,9 +23,22 @@ x-backend: &backend
 
 services:
   postgres:
-    image: postgres:17-alpine
+    build: ./postgres
+    image: tawa/postgres-pgbackrest:17
     restart: unless-stopped
+    # WAL archivado continuo a pgBackRest (RPO de minutos); archive_timeout fuerza un WAL cada 5 min con actividad.
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=tawa archive-push %p
+      - -c
+      - archive_timeout=300
     environment:
+      <<: *pgbackrest
       POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_SUPERUSUARIO:?defina POSTGRES_SUPERUSUARIO}
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSUARIO_CLAVE:?defina POSTGRES_SUPERUSUARIO_CLAVE}
@@ -19,12 +46,43 @@ services:
       TAWA_MIGRADOR_CLAVE: ${TAWA_MIGRADOR_CLAVE:?defina TAWA_MIGRADOR_CLAVE}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - pgsocket:/var/run/postgresql
+      - pgbackrest_repo:/var/lib/pgbackrest
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
+    networks: [interna]
+
+  # Respaldos: full semanal + diferencial diario (02:00 hora de Lima) y full inicial. Ver docs/operacion-respaldos.md
+  backup:
+    build: ./postgres
+    image: tawa/postgres-pgbackrest:17
+    restart: unless-stopped
+    user: postgres
+    command: ["bash", "/scripts/programador.sh"]
+    environment:
+      <<: *pgbackrest
+      PGHOST: /var/run/postgresql
+      PGUSER: ${POSTGRES_SUPERUSUARIO}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: ${TZ:-America/Lima}
+      RESPALDO_HORA: ${RESPALDO_HORA:-02:00}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # pgBackRest lee el directorio de datos (respaldo local)
+      - pgsocket:/var/run/postgresql
+      - pgbackrest_repo:/var/lib/pgbackrest
+      - ./backup:/scripts:ro
+    healthcheck:
+      test: ["CMD", "sh", "/scripts/salud.sh"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 30m
+    depends_on:
+      postgres: {condition: service_healthy}
     networks: [interna]
 
   redis:
@@ -81,11 +139,24 @@ services:
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
+    environment:
+      NGINX_ENVSUBST_FILTER: ^NGINX_   # solo se sustituyen variables NGINX_* (no $host, $remote_addr, ...)
+      NGINX_SERVER_NAME: ${NGINX_SERVER_NAME:-localhost}
+      NGINX_PUERTO_HTTPS: ${NGINX_PUERTO_HTTPS:-8443}
+      NGINX_HSTS_MAX_AGE: ${NGINX_HSTS_MAX_AGE:-0}   # produccion: 31536000
     ports:
       - "${NGINX_PUERTO_HTTP:-8080}:80"
+      - "${NGINX_PUERTO_HTTPS:-8443}:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/certs:/etc/nginx/certs:ro      # generar con nginx/generar-certs-dev.sh (desarrollo)
       - ./nginx/html:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "--no-check-certificate", "https://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     depends_on:
       api-core: {condition: service_healthy}
     networks: [interna, publica]
@@ -95,6 +166,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alertas.yml:/etc/prometheus/alertas.yml:ro
       - promdata:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
@@ -112,6 +184,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafanadata:/var/lib/grafana
     ports:
       - "127.0.0.1:3000:3000"
@@ -125,6 +198,8 @@ networks:
 
 volumes:
   pgdata:
+  pgsocket:
+  pgbackrest_repo:
   redisdata:
   promdata:
   grafanadata:

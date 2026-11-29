@@ -13,3 +13,5 @@ node_modules/
 *.pem
 *.key
 *.patch.bak
+infra/nginx/certs/*
+!infra/nginx/certs/.gitignore

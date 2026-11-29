@@ -1,0 +1,10 @@
+# T9 - Reglas y alertas de Prometheus (promtool)
+# Ejecutado: 2026-11-29 17:36:04 UTC
+# Entorno: Linux de desarrollo del asistente (sin Docker). promtool promtool, version 2.45.3+ds (branch: deb
+# AVISO: repetir en el entorno Docker del equipo antes de la puerta G1 (ver docs/g1-checklist.md).
+
+Checking infra/prometheus/alertas.yml
+  SUCCESS: 7 rules found
+
+Unit Testing:  infra/prometheus/alertas_test.yml
+  SUCCESS

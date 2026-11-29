@@ -116,3 +116,43 @@ def test_configuracion_cors_y_entorno(monkeypatch):
     monkeypatch.setenv("TAWA_ENTORNO", "otro")
     with pytest.raises(ValidationError):
         Configuracion()  # type: ignore[call-arg]
+
+
+class _Resultado:
+    def __init__(self, valor):
+        self.valor = valor
+
+    def scalar_one(self):
+        return self.valor
+
+
+class _SesionTamano:
+    def __init__(self, valor=None, falla=False):
+        self.valor, self.falla = valor, falla
+
+    async def execute(self, *_a, **_k):
+        if self.falla:
+            raise ConnectionError("bd caida")
+        return _Resultado(self.valor)
+
+
+async def test_metricas_de_bd_disponible_y_tamano(cliente):
+    from api_core.core.db import obtener_sesion
+
+    async def _ok():
+        yield _SesionTamano(valor=123456789)
+
+    app.dependency_overrides[obtener_sesion] = _ok
+    cuerpo = (await cliente.get("/metrics")).text
+    assert "bd_disponible 1.0" in cuerpo and "bd_tamano_bytes 1.23456789e+08" in cuerpo
+
+
+async def test_metricas_con_bd_caida_no_rompen_el_scrape(cliente):
+    from api_core.core.db import obtener_sesion
+
+    async def _mal():
+        yield _SesionTamano(falla=True)
+
+    app.dependency_overrides[obtener_sesion] = _mal
+    r = await cliente.get("/metrics")
+    assert r.status_code == 200 and "bd_disponible 0.0" in r.text

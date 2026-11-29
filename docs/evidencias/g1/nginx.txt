@@ -1,0 +1,30 @@
+# T8 - Verificacion de Nginx (TLS, cabeceras, limites)
+# Ejecutado: 2026-11-29 17:36:00 UTC
+# Entorno: Linux de desarrollo del asistente (sin Docker). nginx 1.24.0 (Ubuntu), upstream simulado; la imagen de produccion es nginx:1.27
+# AVISO: repetir en el entorno Docker del equipo antes de la puerta G1 (ver docs/g1-checklist.md).
+
+AVISO  nginx 1.24.0 < 1.25.1: se omite 'http2 on;' en esta prueba
+OK     nginx -t: sintaxis valida
+OK     HTTP redirige a HTTPS (301)
+OK     TLS 1.3 aceptado
+OK     TLS 1.2 aceptado
+OK     TLS 1.1 rechazado
+OK     TLS 1.0 rechazado
+OK     cabecera strict-transport-security: max-age=31536000
+OK     cabecera x-content-type-options: nosniff
+OK     cabecera x-frame-options: DENY
+OK     cabecera referrer-policy: no-referrer
+OK     cabecera content-security-policy: default-src 'self'
+OK     no revela version de Nginx
+OK     Swagger UI: CSP permite jsDelivr solo aqui
+OK     Swagger UI conserva HSTS (snippet reincluido)
+OK     /metrics -> 404 sin llegar al upstream
+OK     X-Forwarded-For del cliente se sobrescribe
+OK     correlacion invalida se reemplaza por un id generado
+OK     correlacion valida se conserva
+OK     auth: ráfaga excesiva -> 429 (     11 200      49 429 )
+OK     429 en formato uniforme {codigo,mensaje,detalle} con Retry-After
+OK     trafico normal de la API no se limita (0 de 30 con 429)
+OK     SPA servida en /
+
+TODAS LAS VERIFICACIONES PASARON

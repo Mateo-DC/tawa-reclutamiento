@@ -1,0 +1,88 @@
+# Nginx (Etapa 1, T8). Plantilla: la imagen oficial la renderiza con envsubst al arrancar.
+# Variables: NGINX_HSTS_MAX_AGE, NGINX_PUERTO_HTTPS (solo para la redireccion), NGINX_SERVER_NAME.
+# Certificados: /etc/nginx/certs/{fullchain.pem,privkey.pem} (desarrollo: generar-certs-dev.sh).
+
+limit_req_zone $binary_remote_addr zone=zona_auth:10m rate=30r/m;   # login/MFA/refresh: fuerza bruta (RNF-03)
+limit_req_zone $binary_remote_addr zone=zona_api:10m  rate=20r/s;   # trafico general (RNF-02: 50 usuarios)
+limit_req_status 429;
+limit_conn_zone $binary_remote_addr zone=zona_conn:10m;
+
+log_format json escape=json '{"ts":"$time_iso8601","metodo":"$request_method","ruta":"$uri","estado":$status,'
+                            '"bytes":$body_bytes_sent,"tiempo":$request_time,"correlacion_id":"$correlacion"}';
+
+upstream api_core { server api-core:8000; keepalive 16; }
+
+map $http_x_correlation_id $correlacion {
+  default $request_id;
+  "~^[A-Za-z0-9._-]{8,64}$" $http_x_correlation_id;
+}
+
+server {
+  listen 80;
+  server_name ${NGINX_SERVER_NAME};
+  access_log /dev/stdout json;
+  location / { return 301 https://$host:${NGINX_PUERTO_HTTPS}$request_uri; }
+}
+
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name ${NGINX_SERVER_NAME};
+  access_log /dev/stdout json;
+  error_log  /dev/stderr warn;
+
+  # --- TLS >= 1.2 (RNF-04) ---
+  ssl_certificate     /etc/nginx/certs/fullchain.pem;
+  ssl_certificate_key /etc/nginx/certs/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+  ssl_prefer_server_ciphers off;
+  ssl_session_cache shared:SSL:10m;
+  ssl_session_timeout 1d;
+  ssl_session_tickets off;
+
+  limit_conn zona_conn 40;
+  include /etc/nginx/conf.d/snippets/cabeceras.conf;
+  add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'" always;
+
+  # Respuesta de limite en el formato uniforme de errores {codigo, mensaje, detalle}
+  error_page 429 = @limite;
+  location @limite {
+    default_type application/json;
+    include /etc/nginx/conf.d/snippets/cabeceras.conf;
+    add_header Retry-After 60 always;
+    return 429 '{"codigo":"DEMASIADAS_SOLICITUDES","mensaje":"Demasiadas solicitudes. Intente nuevamente en un momento.","detalle":null}';
+  }
+
+  # Metricas: solo Prometheus por la red interna (nunca expuestas)
+  location = /metrics { return 404; }
+
+  # Autenticacion: limite estricto por IP
+  location /api/v1/auth/ {
+    limit_req zone=zona_auth burst=10 nodelay;
+    include /etc/nginx/conf.d/snippets/proxy_api.conf;
+    proxy_pass http://api_core;
+  }
+
+  # Swagger UI / ReDoc cargan scripts desde jsDelivr: CSP propia solo para estas rutas
+  location ~ ^/api/v1/(docs|redoc)$ {
+    limit_req zone=zona_api burst=40 nodelay;
+    include /etc/nginx/conf.d/snippets/cabeceras.conf;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://fastapi.tiangolo.com; worker-src blob:; frame-ancestors 'none'" always;
+    include /etc/nginx/conf.d/snippets/proxy_api.conf;
+    proxy_pass http://api_core;
+  }
+
+  location /api/ {
+    limit_req zone=zona_api burst=40 nodelay;
+    include /etc/nginx/conf.d/snippets/proxy_api.conf;
+    proxy_pass http://api_core;
+  }
+
+  # /soap/ -> soap-workin (Etapa 3)
+
+  location / {
+    root /usr/share/nginx/html;
+    try_files $uri $uri/ /index.html;   # SPA Angular (Etapa 2)
+  }
+}

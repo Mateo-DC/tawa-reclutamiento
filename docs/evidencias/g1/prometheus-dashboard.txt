@@ -1,0 +1,21 @@
+# T9 - Cada consulta PromQL del dashboard contra un Prometheus real
+# Ejecutado: 2026-11-29 17:36:49 UTC
+# Entorno: Linux de desarrollo del asistente (sin Docker). Prometheus prometheus, version 2.45.3+ds (branch: d raspando api-core real + PostgreSQL 16
+# AVISO: repetir en el entorno Docker del equipo antes de la puerta G1 (ver docs/g1-checklist.md).
+
+OK     [API disponible (RNF-05)               ] series=1  max(up{job="api-core"})
+OK     [Base de datos                         ] series=1  max(bd_disponible)
+OK     [Tamano de la BD                       ] series=1  max(bd_tamano_bytes)
+OK     [Solicitudes/s (5 min)                 ] series=1  tawa:http_solicitudes:tasa5m
+OK     [Latencia p95 (umbral 3 s)             ] series=1  tawa:http_latencia_p95:5m
+OK     [Errores 5xx (umbral 1 %)              ] series=1  tawa:http_errores_5xx:razon5m
+OK     [Solicitudes por segundo segun estado H] series=3  sum by (estado) (rate(http_solicitudes_total[5m]))
+OK     [Latencia p50 / p95 / p99              ] series=1  histogram_quantile(0.50, sum by (le) (rate(http_latencia_segundos_buck
+OK     [Latencia p50 / p95 / p99              ] series=1  tawa:http_latencia_p95:5m
+OK     [Latencia p50 / p95 / p99              ] series=1  histogram_quantile(0.99, sum by (le) (rate(http_latencia_segundos_buck
+OK     [Latencia p50 / p95 / p99              ] series=1  vector(3)
+OK     [Razon de errores 5xx                  ] series=1  tawa:http_errores_5xx:razon5m
+OK     [Razon de errores 5xx                  ] series=1  vector(0.01)
+OK     [Rutas mas lentas (p95, 5 min)         ] series=3  topk(10, histogram_quantile(0.95, sum by (le, metodo, ruta) (rate(http
+
+TODAS LAS CONSULTAS VALIDAS

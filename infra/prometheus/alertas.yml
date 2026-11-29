@@ -1,0 +1,38 @@
+# Reglas de grabacion y alertas (seccion 14; RNF-02 p95 < 3 s y errores < 1 %; RNF-05 disponibilidad).
+groups:
+  - name: tawa-reglas
+    rules:
+      - record: tawa:http_solicitudes:tasa5m
+        expr: sum(rate(http_solicitudes_total[5m]))
+      - record: tawa:http_errores_5xx:razon5m
+        expr: (sum(rate(http_solicitudes_total{estado=~"5.."}[5m])) or vector(0)) / sum(rate(http_solicitudes_total[5m]))
+      - record: tawa:http_latencia_p95:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_latencia_segundos_bucket[5m])))
+
+  - name: tawa-alertas
+    rules:
+      - alert: ApiCaida
+        expr: up{job="api-core"} == 0
+        for: 1m
+        labels: {severidad: critica}
+        annotations:
+          resumen: "api-core no responde al scrape de Prometheus"
+          impacto: "Disponibilidad RNF-05 (>= 99 % en horario laboral)"
+      - alert: BaseDeDatosNoDisponible
+        expr: bd_disponible == 0
+        for: 2m
+        labels: {severidad: critica}
+        annotations:
+          resumen: "api-core no puede consultar PostgreSQL"
+      - alert: ErroresAltos
+        expr: tawa:http_errores_5xx:razon5m > 0.01
+        for: 5m
+        labels: {severidad: alta}
+        annotations:
+          resumen: "Mas del 1 % de respuestas 5xx en 5 min (umbral RNF-02)"
+      - alert: LatenciaP95Alta
+        expr: tawa:http_latencia_p95:5m > 3
+        for: 10m
+        labels: {severidad: alta}
+        annotations:
+          resumen: "Latencia p95 por encima de 3 s durante 10 min (umbral RNF-02)"

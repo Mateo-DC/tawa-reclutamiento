@@ -1,6 +1,25 @@
 # Changelog
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado semantico.
 
+## [Sin liberar] - Etapa 1, bloque 3 (T8-T12): borde, observabilidad, respaldos, CI y puerta G1
+### Agregado
+- **Nginx (T8):** plantillas `envsubst`; TLS 1.2/1.3, HSTS configurable, CSP, redireccion HTTP->HTTPS, `limit_req` en `/auth` (30/min) y en la API,
+  429 en formato uniforme, `X-Forwarded-For` sobrescrito, correlacion validada. `generar-certs-dev.sh` y `probar-nginx.sh` (21 comprobaciones reales).
+- **Observabilidad (T9):** metricas `bd_disponible` y `bd_tamano_bytes`; 7 reglas Prometheus (3 de grabacion, 4 alertas) con pruebas unitarias;
+  dashboard de Grafana provisionado y `validar_dashboard.py` (ejecuta cada consulta contra Prometheus).
+- **CI (T10):** workflow de 4 jobs (backend, infra, imagenes, frontend), Dependabot, plantilla de PR con la DoD. Contrato `docs/contratos/openapi.json`
+  versionado y verificado; prueba estructural "todo endpoint nuevo exige autenticacion".
+- **Respaldos (T11):** imagen Postgres 17 + pgBackRest, archivado continuo de WAL, servicio `backup` (full semanal + diff diario 02:00, full inicial,
+  reintentos, parada limpia), repositorio cifrado AES-256, `probar-restauracion.sh` con guardas (restauracion aislada, `pg_amcheck`, comparacion con el origen,
+  auditoria inmutable, RTO).
+- **G1 (T12):** `docs/g1-checklist.md`, `docs/evidencias/g1/`, `docs/arquitectura/linea-base-v1.0.md` (propuesta), ADR-003, `docs/operacion-respaldos.md`, `docs/ci.md`.
+- Pruebas: 109 en total (17 nuevas), cobertura 96 %.
+### Cambiado
+- `postgres` pasa de `postgres:17-alpine` a una imagen Debian con pgBackRest: **recrear volumenes de desarrollo** (`docker compose down -v`).
+- Nuevas variables: `PGBACKREST_CLAVE_CIFRADO` (obligatoria), `NGINX_PUERTO_HTTPS`, `NGINX_SERVER_NAME`, `NGINX_HSTS_MAX_AGE`, `RESPALDO_HORA`, `TZ`.
+- Puertos publicados: 8080 (redireccion) y 8443 (HTTPS). `/metrics` ahora consulta la BD en cada scrape.
+- Dependencia de desarrollo: `openapi-spec-validator`.
+
 ## [Sin liberar] - Etapa 1, bloque 2 (T5-T7): SV-07 Identidad y acceso
 ### Agregado
 - Autenticacion: login en dos pasos, Argon2id (con re-hash transparente), JWT de acceso de 15 min y refresco opaco

@@ -1,0 +1,13 @@
+# T11 - Guardas de seguridad del script de restauracion
+# Ejecutado: 2026-11-29 17:36:11 UTC
+# Entorno: Linux de desarrollo del asistente (sin Docker). mismo entorno
+# AVISO: repetir en el entorno Docker del equipo antes de la puerta G1 (ver docs/g1-checklist.md).
+
+1) RESTORE_DIR = cluster en uso:
+ABORTA: RESTORE_DIR es el cluster en uso
+   exit=2
+2) directorio existente sin marca:
+ABORTA: /tmp/dir_ajeno existe y no es una restauracion de prueba previa
+   exit=2
+   archivo ajeno intacto: importante
+3) cluster origen sigue sano: 66 usuarios

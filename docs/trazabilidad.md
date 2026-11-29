@@ -1,5 +1,5 @@
 # Trazabilidad: requisito -> servicio -> componente -> prueba -> puerta
-Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 1, bloque 2.
+Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 1, bloque 3 (T8-T12). Resumen de puerta: `docs/g1-checklist.md`.
 
 | Requisito | Servicio | Componente / decision | Prueba | Puerta | Estado |
 |---|---|---|---|---|---|
@@ -10,12 +10,14 @@ Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 1, bloque
 | RNF-04 Argon2id, AES-256 en reposo (secretos MFA) | SV-07 | `core.seguridad`, `core.cifrado` (AES-256-GCM + AAD) | `test_argon2id_con_parametros_de_produccion`, `test_cifrado_ida_vuelta_y_aad`, `test_enrolamiento_activacion_secreto_cifrado_y_codigos` | G1 | ✅ (disco/volumen: Etapa 5) |
 | RNF-03 politica de claves, no enumeracion de usuarios | SV-07 | NIST 800-63B; respuesta uniforme + hash ficticio | `test_politica_*`, `test_usuario_inexistente_e_inactivo_no_se_distinguen_de_clave_incorrecta` | G1 | ✅ |
 | RNF-04 sin datos personales en logs | todos | `core/logging.py` (JSON + correlacion); errores sin eco de valores | `test_log_json_con_correlacion`, `test_error_validacion_no_devuelve_valor_recibido` | G1 | ✅ |
-| RNF-04 TLS, cabeceras de seguridad | Nginx | Cabeceras listas; TLS en T8 | — | G1 | 🟡 |
+| RNF-04 TLS >= 1.2, cabeceras de seguridad | Nginx | Plantilla `infra/nginx/templates` (TLS 1.2/1.3, HSTS, CSP, redireccion HTTP->HTTPS) | `infra/nginx/probar-nginx.sh` (21 comprobaciones; `evidencias/g1/nginx.txt`) | G1 | ✅ en nginx 1.24 local; 🟡 repetir con la imagen 1.27 (CI valida sintaxis) |
+| RNF-03 limite de fuerza bruta por IP | Nginx | `limit_req` 30/min en `/api/v1/auth/` + 429 uniforme | `probar-nginx.sh` (ráfaga -> 429, trafico normal sin 429) | G1 | ✅ |
 | RNF-05 disponibilidad / health | transversal | `GET /api/v1/salud` (BD + Redis, 503 si falla) | `test_salud_*` | G1 | ✅ |
-| RNF-05 RPO/RTO, respaldo | backup | pgBackRest (T11) | — | G1 | ⬜ |
-| RNF-06 OpenAPI 3.1 | api-core | OpenAPI auto-generado en `/api/v1/openapi.json` | `test_openapi_es_3_1_y_documenta_salud` | G1 | ✅ |
+| RNF-05 RPO <= 24 h, RTO <= 4 h, respaldo cifrado | backup | pgBackRest: WAL continuo (RPO de minutos), full semanal + diff diario, AES-256; `probar-restauracion.sh` | `evidencias/g1/restauracion.txt` (+ `restauracion-guardas.txt`) | G1 | 🟡 probado en PG16 sin Docker, repositorio local; falta repo externo y medir RTO con volumen real |
+| RNF-06 / PA-05 contrato OpenAPI 3.1 (contract-first) | api-core | `docs/contratos/openapi.json` versionado + `scripts/exportar_openapi.py` | `test_contrato.py` (coincide con el codigo, valido 3.1, seguridad declarada), `test_openapi_es_3_1_y_documenta_salud` | G1 | ✅ |
+| RNF-03 todo endpoint nuevo nace protegido | api-core | Lista explicita `PUBLICAS` en la prueba estructural | `test_rbac_estructural.py` (mutacion verificada: un endpoint abierto rompe 3 pruebas) | G1 | ✅ |
 | PA-04 seguridad por diseño | infra | Dos roles BD, red interna, secretos solo por entorno, `/metrics` interno | `test_sin_deriva_...`, validacion manual init+migracion | G1 | ✅ |
 | PA-06 modularidad | api-core | Modulo por servicio (`identidad`, `salud`, ...) | — | G1 | ✅ |
 | PA-08 trazabilidad y versionado | repo | Alembic versionado, ADR-001, lockfiles, CHANGELOG | `alembic check` en pruebas | G1 | ✅ |
-| §14 observabilidad | api-core | Metricas Prometheus + datasource Grafana (panel en T9) | `test_metricas_expuestas` | G1 | 🟡 |
-| §10 CI (lint, pruebas, cobertura, audit, Trivy) | CI | GitHub Actions (T10) | — | G1 | ⬜ (lint/tipos/pruebas/pip-audit ya pasan en local) |
+| §14 observabilidad: p95, errores, tamano BD, alertas de disponibilidad | api-core, Prometheus, Grafana | Metricas HTTP + `bd_disponible`/`bd_tamano_bytes`; 7 reglas; dashboard provisionado | `test_metricas_*`, `promtool test rules` (`evidencias/g1/prometheus-reglas.txt`), `validar_dashboard.py` (`prometheus-dashboard.txt`) | G1 | ✅ (sin render en Grafana ni canal de alertas); ⬜ metricas de Celery (Etapa 3) |
+| §10 CI (lint, pruebas, cobertura, pip-audit, npm audit, Trivy, OpenAPI) | CI | `.github/workflows/ci.yml` (4 jobs), Dependabot, plantilla de PR con DoD | `actionlint` limpio; comandos ejecutados en local | G1 | 🟡 falta primera ejecucion en GitHub y proteccion de rama (`docs/ci.md`) |

@@ -1,0 +1,40 @@
+# T11 - Prueba de restauracion pgBackRest en entorno aislado
+# Ejecutado: 2026-11-29 17:36:11 UTC
+# Entorno: Linux de desarrollo del asistente (sin Docker). PostgreSQL 16 + pgBackRest 2.50, repositorio local cifrado aes-256-cbc, datos escritos DESPUES del respaldo (replay de WAL)
+# AVISO: repetir en el entorno Docker del equipo antes de la puerta G1 (ver docs/g1-checklist.md).
+
+ORIGEN  usuarios=66  auditoria=1598
+archivos del repositorio con texto plano de datos: 0
+
+== 1. Restauracion desde pgBackRest (stanza tawa) ==
+   stanza: tawa
+       status: ok
+       cipher: aes-256-cbc
+
+       db (current)
+           wal archive min/max (16): 000000010000000000000001/000000010000000000000015
+
+           full backup: 20261129-055611F
+               timestamp start/stop: 2026-11-29 05:56:11+00 / 2026-11-29 05:56:14+00
+               wal start/stop: 000000010000000000000009 / 00000001000000000000000A
+               database size: 29.9MB, database backup size: 29.9MB
+               repo1: backup set size: 4.0MB, backup size: 4.0MB
+OK     restore completado en 1 s
+== 2. Arranque aislado y recuperacion de WAL ==
+OK     recuperacion terminada (instancia lista para escritura)
+== 3. Integridad fisica (amcheck) ==
+OK     pg_amcheck sin errores
+== 4. Comparacion con el origen (conteo por tabla) ==
+OK     tabla alembic_version: 1 filas (origen: 1)
+OK     tabla auditoria: 1598 filas (origen: 1598)
+OK     tabla codigo_recuperacion_mfa: 0 filas (origen: 0)
+OK     tabla reclutador: 0 filas (origen: 0)
+OK     tabla token_refresco: 0 filas (origen: 0)
+OK     tabla usuario: 66 filas (origen: 66)
+OK     6 tablas presentes
+== 5. La auditoria sigue siendo de solo insercion ==
+OK     trigger conservado: UPDATE rechazado
+== Resultado ==
+OK     RTO medido 2 s <= 14400 s (RNF-05: 4 h)
+{"prueba":"restauracion","resultado":"OK","rto_segundos":2,"tablas":6,"fallas":0,"ts":"2026-11-29T17:36:10Z"}
+exit=0

@@ -1,0 +1,151 @@
+name: CI
+# Obligatorio en cada PR (seccion 10). Configurar estos jobs como "required status checks" (ver docs/ci.md).
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (lint, tipos, pruebas, cobertura, auditoria, contrato)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pg
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TAWA_TEST_PG_URL: postgresql://postgres:pg@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check . && ruff format --check .
+      - name: Tipos (mypy estricto)
+        run: mypy api_core
+      - name: Pruebas + cobertura (>= 80 %)
+        run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=80
+      - name: Contrato OpenAPI al dia (contract-first)
+        run: python ../scripts/exportar_openapi.py --verificar
+      - name: Vulnerabilidades en dependencias de ejecucion (pip-audit)
+        run: pip-audit -r requirements.txt
+      - name: Vulnerabilidades en dependencias de desarrollo (informativo)
+        continue-on-error: true
+        run: pip-audit -r requirements-dev.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura
+          path: backend/coverage.xml
+
+  infra:
+    name: infra (shellcheck, Nginx, Prometheus, Compose)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: find infra -name '*.sh' -print0 | xargs -0 shellcheck -S warning
+      - name: Reglas y alertas de Prometheus (promtool)
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus:/p:ro" prom/prometheus:v3.0.1 check rules /p/alertas.yml
+          docker run --rm --entrypoint promtool -v "$PWD/infra/prometheus:/p:ro" prom/prometheus:v3.0.1 test rules /p/alertas_test.yml
+      - name: Dashboard de Grafana es JSON valido
+        run: python3 -c "import json; json.load(open('infra/grafana/dashboards/api.json'))"
+      - name: Nginx - verificacion funcional (TLS, cabeceras, limites)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nginx gettext-base
+          sudo systemctl stop nginx || true
+          sudo infra/nginx/probar-nginx.sh
+      - name: Nginx - sintaxis con la imagen de produccion
+        run: |
+          infra/nginx/generar-certs-dev.sh
+          docker run --rm --add-host api-core:127.0.0.1 \
+            -e NGINX_ENVSUBST_FILTER='^NGINX_' -e NGINX_SERVER_NAME=localhost -e NGINX_PUERTO_HTTPS=8443 -e NGINX_HSTS_MAX_AGE=31536000 \
+            -v "$PWD/infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$PWD/infra/nginx/templates:/etc/nginx/templates:ro" \
+            -v "$PWD/infra/nginx/certs:/etc/nginx/certs:ro" nginx:1.27-alpine nginx -t
+      - name: docker-compose.yml valido
+        env:
+          POSTGRES_DB: tawa
+          POSTGRES_SUPERUSUARIO: postgres_admin
+          POSTGRES_SUPERUSUARIO_CLAVE: ci
+          TAWA_APP_CLAVE: ci
+          TAWA_MIGRADOR_CLAVE: ci
+          REDIS_CLAVE: ci
+          GRAFANA_ADMIN_CLAVE: ci
+          TAWA_JWT_SECRETO: ci
+          TAWA_CLAVE_CIFRADO: ci
+          PGBACKREST_CLAVE_CIFRADO: ci
+        run: docker compose -f infra/docker-compose.yml config -q
+
+  imagenes:
+    name: imagenes (build + Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build api-core
+        run: docker build -t tawa/api-core:ci backend
+      - name: Build postgres + pgBackRest
+        run: docker build -t tawa/postgres-pgbackrest:ci infra/postgres
+      - name: Trivy - api-core (CRITICAL/HIGH con correccion disponible => falla)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: tawa/api-core:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy - postgres + pgBackRest
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: tawa/postgres-pgbackrest:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy - configuracion del Dockerfile de la API
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: backend
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+  frontend:
+    name: frontend (npm audit, lint, pruebas, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - id: existe
+        working-directory: .
+        run: echo "valor=$([ -f frontend/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.existe.outputs.valor == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - if: steps.existe.outputs.valor == 'true'
+        run: npm ci && npm audit --audit-level=high && npm run lint --if-present && npm test --if-present && npm run build --if-present
+      - if: steps.existe.outputs.valor != 'true'
+        run: echo "Sin frontend todavia - Etapa 2 - job sin efecto."

@@ -6,3 +6,4 @@ httpx
 ruff
 mypy
 pip-audit
+openapi-spec-validator
