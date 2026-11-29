@@ -1,0 +1,88 @@
+"""Modelos de SV-07 Identidad y acceso: usuario y reclutador (seccion 7)."""
+
+import enum
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    String,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from api_core.core.db import Base
+
+
+class Rol(enum.StrEnum):
+    ADMIN = "admin"
+    RECLUTADOR = "reclutador"
+    CLIENTE = "cliente"
+
+
+class Usuario(Base):
+    __tablename__ = "usuario"
+    __table_args__ = (
+        CheckConstraint("rol IN ('admin','reclutador','cliente')", name="rol_valido"),
+        CheckConstraint("correo = lower(correo)", name="correo_normalizado"),
+        CheckConstraint("intentos_fallidos >= 0", name="intentos_no_negativos"),
+    )
+
+    id_usuario: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    correo: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
+    hash_clave: Mapped[str] = mapped_column(String(255), nullable=False)  # Argon2id
+    rol: Mapped[str] = mapped_column(String(20), nullable=False)
+    activo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+
+    # Bloqueo por intentos fallidos (RNF-03)
+    intentos_fallidos: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # MFA TOTP: secreto cifrado a nivel de aplicacion (AES-256-GCM), nunca en claro
+    mfa_activo: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    secreto_mfa: Mapped[bytes | None] = mapped_column(LargeBinary)
+
+    # Aislamiento por cliente. La FK a cliente.id_cliente se agrega en la Etapa 2.
+    id_cliente: Mapped[Any | None] = mapped_column(UUID(as_uuid=True))
+
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    reclutador: Mapped["Reclutador | None"] = relationship(
+        back_populates="usuario", uselist=False
+    )
+
+
+class Reclutador(Base):
+    __tablename__ = "reclutador"
+
+    id_reclutador: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    id_usuario: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("usuario.id_usuario", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,  # relacion 1-1
+    )
+    nombres: Mapped[str] = mapped_column(String(120), nullable=False)
+    cargo: Mapped[str | None] = mapped_column(String(80))
+
+    usuario: Mapped[Usuario] = relationship(back_populates="reclutador")

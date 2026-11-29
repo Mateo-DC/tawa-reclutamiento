@@ -1,0 +1,125 @@
+# Portal de Reclutamiento - Tawa Consulting. Etapa 1 (AT-1).
+# Uso: cp .env.example .env  (completar secretos)  &&  docker compose up -d --build
+name: tawa-reclutamiento
+
+x-backend: &backend
+  build: ../backend
+  restart: unless-stopped
+  networks: [interna]
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_SUPERUSUARIO:?defina POSTGRES_SUPERUSUARIO}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSUARIO_CLAVE:?defina POSTGRES_SUPERUSUARIO_CLAVE}
+      TAWA_APP_CLAVE: ${TAWA_APP_CLAVE:?defina TAWA_APP_CLAVE}
+      TAWA_MIGRADOR_CLAVE: ${TAWA_MIGRADOR_CLAVE:?defina TAWA_MIGRADOR_CLAVE}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [interna]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_CLAVE\" --appendonly yes"]
+    environment:
+      REDIS_CLAVE: ${REDIS_CLAVE:?defina REDIS_CLAVE}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_CLAVE\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [interna]
+
+  # Tarea unica: aplica migraciones con el rol MIGRADOR (propietario). api-core espera a que termine.
+  migrar:
+    <<: *backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      TAWA_BD_MIGRACION_URL: postgresql+asyncpg://tawa_migrador:${TAWA_MIGRADOR_CLAVE}@postgres:5432/${POSTGRES_DB}
+      TAWA_BD_ROL_APP: tawa_app
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  api-core:
+    <<: *backend
+    environment:
+      TAWA_ENTORNO: ${TAWA_ENTORNO:-desarrollo}
+      TAWA_NIVEL_LOG: ${TAWA_NIVEL_LOG:-INFO}
+      # El servicio usa el rol de la aplicacion: sin UPDATE/DELETE sobre auditoria.
+      TAWA_BASE_DATOS_URL: postgresql+asyncpg://tawa_app:${TAWA_APP_CLAVE}@postgres:5432/${POSTGRES_DB}
+      TAWA_REDIS_URL: redis://:${REDIS_CLAVE}@redis:6379/0
+      TAWA_CORS_ORIGENES: ${TAWA_CORS_ORIGENES:-}
+    depends_on:
+      migrar: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PUERTO_HTTP:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+    depends_on:
+      api-core: {condition: service_healthy}
+    networks: [interna, publica]
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      api-core: {condition: service_healthy}
+    networks: [interna, publica]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USUARIO:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_CLAVE:?defina GRAFANA_ADMIN_CLAVE}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [prometheus]
+    networks: [interna, publica]
+
+networks:
+  interna:
+    internal: true   # sin salida a internet; solo nginx/prometheus/grafana tocan 'publica' para publicar puertos
+  publica: {}
+
+volumes:
+  pgdata:
+  redisdata:
+  promdata:
+  grafanadata:
