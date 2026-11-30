@@ -4,9 +4,9 @@ Workflow: `.github/workflows/ci.yml` (validado con `actionlint`). Se ejecuta en 
 | Job | Verifica | Falla si |
 |---|---|---|
 | `backend` | ruff, mypy estricto, pytest con PostgreSQL 17 real, cobertura, contrato OpenAPI al dia, `pip-audit` | cualquier falla; cobertura < 80 %; contrato desactualizado; vulnerabilidad conocida en dependencias de ejecucion |
-| `infra` | shellcheck, `promtool` (reglas + pruebas), dashboard JSON, Nginx (TLS/cabeceras/limites + sintaxis con la imagen 1.27), `docker compose config` | cualquier falla |
-| `imagenes` | build de api-core y postgres+pgBackRest, Trivy (CRITICAL/HIGH con correccion) y Trivy de configuracion del Dockerfile | vulnerabilidad CRITICAL/HIGH corregible |
-| `frontend` | `npm ci`, `npm audit --audit-level=high`, lint, pruebas, build (sin efecto hasta que exista `frontend/package.json`) | cualquier falla |
+| `infra` | shellcheck, `promtool` (reglas + pruebas), dashboard JSON, Nginx (TLS, cabeceras, límites y rutas SPA + compilación y comprobación de la imagen), `docker compose config` | cualquier falla |
+| `imagenes` | build de api-core, postgres+pgBackRest y adaptador SOAP, Trivy (CRITICAL/HIGH con correccion) y Trivy de configuracion del Dockerfile | vulnerabilidad CRITICAL/HIGH corregible |
+| `frontend` | `npm ci`, `npm audit --audit-level=high`, lint, pruebas, build con Node 24 | cualquier falla |
 
 ## Configuracion del repositorio (no se puede versionar: hacerla en GitHub)
 Settings → Branches → regla para `main`:

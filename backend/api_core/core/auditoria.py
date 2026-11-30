@@ -22,9 +22,7 @@ from api_core.core.logging import correlacion_id
 class Auditoria(Base):
     __tablename__ = "auditoria"
 
-    id_evento: Mapped[int] = mapped_column(
-        BigInteger, Identity(always=True), primary_key=True
-    )
+    id_evento: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     id_usuario: Mapped[Any | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("usuario.id_usuario", ondelete="RESTRICT"),

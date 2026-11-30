@@ -1,6 +1,19 @@
 # Changelog
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado semantico.
 
+## [Sin liberar] - Etapa 2, frontend (E6-E8) y demostración SOA
+
+### Agregado
+- SPA Angular 22.3 y Material. Inicio de sesión, enrolamiento y verificación TOTP, códigos de recuperación, guards por rol y refresco concurrente con una sola rotación.
+- Pantallas de clientes, alta de usuarios y vacantes. Publicación en el portal en tres acciones, edición con control de versión, retiro y cierre con motivo.
+- Importación CSV/XLSX desde el detalle de la vacante, con plantilla descargable, validación previa, informe por fila y listado con DNI enmascarado.
+- Catálogo paginado de reclutadores activos para administradores. Contrato OpenAPI de la API con versión 1.0.0.
+- Flujo REST → SOAP para simular la difusión de una vacante. El adaptador se ejecuta como servicio independiente y devuelve una referencia repetible por versión de vacante.
+- Pruebas de sesión y permisos en Angular, pruebas de integración del catálogo y SOAP, y guía de demostración.
+
+### Cambiado
+- Nginx compila y sirve la SPA desde su imagen. El job de frontend ejecuta instalación reproducible, auditoría, lint, pruebas y build en cada PR.
+
 ## [Sin liberar] - Etapa 2, backend (E1-E5): clientes, vacantes e importacion
 ### Agregado
 - **SV-01:** `/clientes` y `/vacantes` (CRUD, estados `borrador -> publicada -> en_proceso -> cerrada`, publicar/retirar/cerrar, asignacion de reclutador solo admin,

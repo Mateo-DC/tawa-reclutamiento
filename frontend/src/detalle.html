@@ -1,0 +1,98 @@
+<a routerLink="/vacantes">← Volver a vacantes</a>
+@if (error()) {<p class="error" role="alert">{{error()}}</p>}
+@if (aviso()) {<p class="aviso" role="status">{{aviso()}}</p>}
+@if (ocupado()) {<p role="status">Procesando…</p>}
+@if (vacante(); as v) {
+  <div class="encabezado"><h1>{{v.cargo}}</h1><span class="estado">{{estados[v.estado]}}</span></div>
+  <section class="panel" aria-label="Datos de la vacante">
+    <dl class="resumen">
+      <div><dt>Cliente</dt><dd>{{v.cliente}}</dd></div>
+      <div><dt>Reclutador</dt><dd>{{v.reclutador}}</dd></div>
+      <div><dt>Ubicación</dt><dd>{{v.ubicacion || 'Por definir'}}</dd></div>
+      <div><dt>Posiciones</dt><dd>{{v.numero_posiciones}}</dd></div>
+    </dl>
+    @if (v.descripcion) {<p class="descripcion">{{v.descripcion}}</p>}
+    @if (v.motivo_cierre) {<p><strong>Motivo de cierre:</strong> {{v.motivo_cierre}}</p>}
+    @if (gestiona && v.estado !== 'cerrada') {
+      <div class="acciones">
+        @if (v.estado === 'borrador') {
+          <button mat-flat-button (click)="transicion('publicar')" [disabled]="ocupado()">Publicar en el portal</button>
+        }
+        @if (v.estado === 'publicada' && v.total_postulaciones === 0) {
+          <button mat-stroked-button (click)="transicion('retirar')" [disabled]="ocupado()">Retirar publicación</button>
+        }
+        @if (!confirmarCierre()) {<button mat-button (click)="confirmarCierre.set(true)" [disabled]="ocupado()">Cerrar vacante</button>}
+      </div>
+      @if (v.estado === 'borrador') {<p>La publicación cambia el estado dentro de Tawa.</p>}
+      @if (confirmarCierre()) {
+        <form [formGroup]="cierre" (ngSubmit)="transicion('cerrar')">
+          <label>Motivo del cierre <input formControlName="motivo" required minlength="5" maxlength="500"></label>
+          <div class="acciones">
+            <button mat-flat-button [disabled]="ocupado() || cierreInvalido()">Confirmar cierre</button>
+            <button mat-button type="button" (click)="confirmarCierre.set(false)" [disabled]="ocupado()">Cancelar</button>
+          </div>
+        </form>
+      }
+    }
+  </section>
+
+  @if (gestiona && (v.estado === 'publicada' || v.estado === 'en_proceso')) {
+    <section class="panel">
+      <h2>Difusión simulada</h2>
+      <p>Envía los datos de la vacante al adaptador SOAP de demostración.</p>
+      <button mat-stroked-button (click)="simularDifusion()" [disabled]="ocupado()">Simular difusión</button>
+      @if (recibo()) {<p role="status">Referencia SOAP: <code>{{recibo()}}</code></p>}
+    </section>
+
+    <section class="panel">
+      <h2>Importar postulaciones</h2>
+      <p>CSV o XLSX, hasta 5 MB y 5 000 filas. Puedes validar el archivo antes de guardar.</p>
+      <button mat-button type="button" (click)="plantilla()" [disabled]="ocupado()">Descargar plantilla CSV</button>
+      <form class="cuadrilla interior" [formGroup]="carga" (ngSubmit)="importar(true)">
+        <div class="campo"><label for="origen-importacion">Portal de origen</label>
+        <select id="origen-importacion" formControlName="portal" required (change)="resultado.set(null)">
+            <option value="">Selecciona un portal</option>
+            @for (p of portales(); track p.id_portal) {<option [value]="p.id_portal">{{p.nombre}}</option>}
+          </select>
+      </div>
+        <label>Archivo
+          <input type="file" #entrada accept=".csv,.xlsx" (change)="elegir(entrada)" [disabled]="ocupado()">
+        </label>
+        <div class="acciones ancho">
+          <button mat-stroked-button type="submit" [disabled]="!archivo() || cargaInvalida() || ocupado()">Validar archivo</button>
+          <button mat-flat-button type="button" (click)="importar(false)" [disabled]="!archivo() || cargaInvalida() || ocupado()">Importar</button>
+        </div>
+      </form>
+    </section>
+  }
+  @if (resultado(); as r) {
+    <section class="panel" aria-live="polite">
+      <h2>{{r.simulacion ? 'Resultado de la simulación' : 'Resultado de la importación'}}</h2>
+      <dl class="resumen">
+        <div><dt>Filas leídas</dt><dd>{{r.filas_leidas}}</dd></div>
+        <div><dt>{{r.simulacion ? 'Postulaciones que se crearían' : 'Postulaciones creadas'}}</dt><dd>{{r.postulaciones_creadas}}</dd></div>
+        <div><dt>Ya postulados</dt><dd>{{r.ya_postulados}}</dd></div>
+        <div><dt>Duplicados en el archivo</dt><dd>{{r.duplicados_en_archivo}}</dd></div>
+        <div><dt>Filas con error</dt><dd>{{r.filas_con_error}}</dd></div>
+      </dl>
+      @if (r.errores.length) {
+        <ul>@for (e of r.errores; track $index) {<li>Fila {{e.fila}}. {{e.mensaje}}</li>}</ul>
+        @if (r.errores_truncados) {<p>Se muestra una parte de los errores encontrados.</p>}
+      }
+    </section>
+  }
+  @if (gestiona) {
+    <section class="panel tabla">
+      <h2>Postulaciones ({{v.total_postulaciones}})</h2>
+      <table>
+        <thead><tr><th>Candidato</th><th>DNI</th><th>Origen</th><th>Estado</th></tr></thead>
+        <tbody>
+          @for (p of postulaciones(); track p.id_postulacion) {
+            <tr><td>{{p.candidato.nombre_completo}}</td><td>{{p.candidato.dni_enmascarado}}</td><td>{{p.portal}}</td><td>{{p.estado}}</td></tr>
+          } @empty { @if (!ocupado()) {<tr><td colspan="4">No hay postulaciones registradas.</td></tr>} }
+        </tbody>
+      </table>
+      @if (cursor()) {<button mat-button (click)="mas()" [disabled]="ocupado()">Cargar más</button>}
+    </section>
+  }
+}

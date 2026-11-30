@@ -22,9 +22,7 @@ class ErrorRespuesta(BaseModel):
 class ErrorNegocio(Exception):  # noqa: N818 - nombre de dominio deliberado
     """Error de dominio con codigo estable (p. ej. CREDENCIALES_INVALIDAS)."""
 
-    def __init__(
-        self, codigo: str, mensaje: str, estado: int = 400, detalle: Any | None = None
-    ):
+    def __init__(self, codigo: str, mensaje: str, estado: int = 400, detalle: Any | None = None):
         super().__init__(mensaje)
         self.codigo, self.mensaje, self.estado, self.detalle = (
             codigo,
@@ -55,9 +53,7 @@ def _respuesta(
     cabeceras: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     cuerpo = ErrorRespuesta(codigo=codigo, mensaje=mensaje, detalle=detalle)
-    return JSONResponse(
-        status_code=estado, content=cuerpo.model_dump(), headers=cabeceras
-    )
+    return JSONResponse(status_code=estado, content=cuerpo.model_dump(), headers=cabeceras)
 
 
 def registrar_manejadores(app: FastAPI) -> None:
@@ -87,9 +83,7 @@ def registrar_manejadores(app: FastAPI) -> None:
             }
             for e in exc.errors()
         ]
-        return _respuesta(
-            422, "VALIDACION_FALLIDA", "Los datos enviados no son validos.", detalle
-        )
+        return _respuesta(422, "VALIDACION_FALLIDA", "Los datos enviados no son validos.", detalle)
 
     @app.exception_handler(Exception)
     async def _inesperado(_: Request, exc: Exception) -> JSONResponse:

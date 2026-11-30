@@ -11,11 +11,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Configuracion(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="TAWA_", env_file=None, extra="ignore")
 
-    entorno: str = Field(
-        default="desarrollo", pattern="^(desarrollo|pruebas|produccion)$"
-    )
+    entorno: str = Field(default="desarrollo", pattern="^(desarrollo|pruebas|produccion)$")
     nombre_servicio: str = "api-core"
-    version: str = "0.1.0"
+    version: str = "1.0.0"
+    soap_demo_url: str = ""
     nivel_log: str = "INFO"
 
     # Sin valor por defecto: la aplicacion no arranca si falta (sin credenciales en el repositorio).

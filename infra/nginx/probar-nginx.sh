@@ -94,6 +94,11 @@ N429=$(for _ in $(seq 30); do $C -o /dev/null -w '%{http_code}\n' "$S/api/v1/sal
 chk "trafico normal de la API no se limita (0 de 30 con 429)" '[[ "$N429" == 0 ]]'
 SPA=$($C -s "$S/")
 chk "SPA servida en /" 'grep -q "<h1>spa</h1>" <<<"$SPA"'
+RUTA_SPA=$($C -s "$S/vacantes/demo")
+chk "SPA: acceso directo a ruta Angular" '[[ "$RUTA_SPA" == "$SPA" ]]'
+SPA_HEADERS=$($C -sI "$S/vacantes/demo")
+chk "SPA: CSP compatible con la etiqueta base y estilos Material" 'grep -qi "base-uri.*self" <<<"$SPA_HEADERS" && grep -qi "style-src.*unsafe-inline" <<<"$SPA_HEADERS" && ! grep -qi "script-src.*unsafe-inline" <<<"$SPA_HEADERS"'
+chk "SPA conserva HSTS y evita caché obsoleta de index.html" 'grep -qi "^strict-transport-security" <<<"$SPA_HEADERS" && grep -qi "^cache-control: no-cache" <<<"$SPA_HEADERS"'
 
 echo; [[ $FALLAS -eq 0 ]] && echo "TODAS LAS VERIFICACIONES PASARON" || echo "$FALLAS verificacion(es) fallaron"
 exit "$FALLAS"

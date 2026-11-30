@@ -11,9 +11,7 @@ from starlette.responses import Response
 
 from api_core.core.logging import correlacion_id
 
-SOLICITUDES = Counter(
-    "http_solicitudes_total", "Solicitudes HTTP", ["metodo", "ruta", "estado"]
-)
+SOLICITUDES = Counter("http_solicitudes_total", "Solicitudes HTTP", ["metodo", "ruta", "estado"])
 LATENCIA = Histogram(
     "http_latencia_segundos",
     "Latencia HTTP",
@@ -24,9 +22,7 @@ _VALIDO = re.compile(r"^[A-Za-z0-9\-_.]{8,64}$")
 
 
 class MiddlewareObservabilidad(BaseHTTPMiddleware):
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         entrante = request.headers.get("X-Correlation-ID", "")
         cid = entrante if _VALIDO.match(entrante) else uuid.uuid4().hex
         token = correlacion_id.set(cid)
@@ -42,7 +38,5 @@ class MiddlewareObservabilidad(BaseHTTPMiddleware):
             ruta = getattr(request.scope.get("route"), "path", "no_encontrada")
             if ruta != "/metrics":
                 SOLICITUDES.labels(request.method, ruta, str(estado)).inc()
-                LATENCIA.labels(request.method, ruta).observe(
-                    time.perf_counter() - inicio
-                )
+                LATENCIA.labels(request.method, ruta).observe(time.perf_counter() - inicio)
             correlacion_id.reset(token)

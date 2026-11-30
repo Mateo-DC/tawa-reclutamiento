@@ -12,3 +12,7 @@ git apply --index NNNN-descripcion.patch    # aplica y deja los cambios en el ar
 - Incluye archivos nuevos y borrados; los binarios no se envian (se regeneran con scripts).
 - Si modificaste archivos localmente, avisa: el parche siguiente se calcula sobre tu version.
 - Todo parche trae su prueba, y actualiza `CHANGELOG.md` y `docs/trazabilidad.md`.
+
+## 0004-etapa2-demo-soa.patch
+
+Base esperada: Etapa 2 backend (`0adbc68` en el repositorio entregado). Si el árbol proviene del ZIP con terminaciones CRLF, usa `git -c core.autocrlf=true apply --check 0004-etapa2-demo-soa.patch` y luego `git -c core.autocrlf=true apply 0004-etapa2-demo-soa.patch`. Puedes revisar los cambios con `git diff` y preparar tu propio commit.

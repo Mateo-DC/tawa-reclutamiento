@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "projects": {
+    "portal": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "configurations": {"development": {"optimization": false}},
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.app.json",
+            "outputPath": "dist/portal",
+            "styles": ["@angular/material/prebuilt-themes/azure-blue.css", "src/styles.css"],
+            "optimization": {"scripts": true, "styles": {"minify": true, "inlineCritical": false}, "fonts": false},
+            "outputHashing": "all"
+          }
+        },
+        "serve": {"builder": "@angular/build:dev-server", "options": {"buildTarget": "portal:build", "proxyConfig": "proxy.json"}},
+        "test": {"builder": "@angular/build:unit-test", "options": {"tsConfig": "tsconfig.spec.json"}}
+      }
+    }
+  },
+  "cli": {"analytics": false}
+}

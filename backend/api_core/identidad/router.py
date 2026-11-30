@@ -4,12 +4,15 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy import select
 
 from api_core.core.errores import ErrorRespuesta
 from api_core.identidad import servicio
 from api_core.identidad.dependencias import IP, Cfg, Sesion, UsuarioActual, requiere_rol
 from api_core.identidad.esquemas import (
+    PaginaReclutadores,
     PaginaUsuarios,
+    ReclutadorSalida,
     RespuestaLogin,
     RespuestaMfaActivar,
     RespuestaMfaEnrolar,
@@ -24,7 +27,7 @@ from api_core.identidad.esquemas import (
     Tokens,
     UsuarioSalida,
 )
-from api_core.identidad.modelos import Rol, Usuario
+from api_core.identidad.modelos import Reclutador, Rol, Usuario
 
 _ERR = {"model": ErrorRespuesta}
 router_auth = APIRouter(prefix="/auth", tags=["Autenticacion"])
@@ -116,6 +119,31 @@ async def listar_usuarios(
 ) -> PaginaUsuarios:
     items, siguiente = await servicio.listar_usuarios(sesion, limite, cursor)
     return PaginaUsuarios(items=[UsuarioSalida.model_validate(i) for i in items], siguiente_cursor=siguiente)
+
+
+@router_usuarios.get(
+    "/reclutadores",
+    response_model=PaginaReclutadores,
+    responses={403: _ERR},
+    summary="Catálogo de reclutadores activos para asignar vacantes",
+)
+async def listar_reclutadores(
+    _: SoloAdmin, sesion: Sesion, limite: Annotated[int, Query(ge=1, le=100)] = 50, cursor: uuid.UUID | None = None
+) -> PaginaReclutadores:
+    consulta = (
+        select(Reclutador)
+        .join(Reclutador.usuario)
+        .where(Usuario.activo.is_(True), Usuario.rol == Rol.RECLUTADOR)
+        .order_by(Reclutador.id_reclutador)
+        .limit(limite + 1)
+    )
+    if cursor:
+        consulta = consulta.where(Reclutador.id_reclutador > cursor)
+    filas = list((await sesion.scalars(consulta)).all())
+    return PaginaReclutadores(
+        items=[ReclutadorSalida.model_validate(fila) for fila in filas[:limite]],
+        siguiente_cursor=filas[limite - 1].id_reclutador if len(filas) > limite else None,
+    )
 
 
 @router_usuarios.patch(

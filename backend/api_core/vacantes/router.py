@@ -3,10 +3,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from api_core.core.errores import ErrorRespuesta
-from api_core.identidad.dependencias import IP, Sesion, UsuarioActual, requiere_rol
+from api_core.core.errores import ErrorNegocio, ErrorRespuesta
+from api_core.identidad.dependencias import IP, Cfg, Sesion, UsuarioActual, requiere_rol
 from api_core.identidad.modelos import Rol, Usuario
-from api_core.vacantes import servicio
+from api_core.vacantes import difusion, servicio
 from api_core.vacantes.esquemas import (
     CerrarVacante,
     EstadoVacante,
@@ -110,3 +110,20 @@ async def cerrar_vacante(
     id_vacante: uuid.UUID, datos: CerrarVacante, actor: GestionaVacantes, sesion: Sesion, ip: IP
 ) -> VacanteSalida:
     return await servicio.cerrar(sesion, actor, id_vacante, datos.motivo, ip)
+
+
+@router.post(
+    "/{id_vacante}/difusion-demo",
+    response_model=difusion.ReciboDifusion,
+    responses={403: _ERR, 404: _ERR, 409: _ERR, 502: _ERR},
+    summary="Simula la difusión mediante un adaptador SOAP independiente (solo desarrollo)",
+)
+async def difundir_demo(
+    id_vacante: uuid.UUID, actor: GestionaVacantes, sesion: Sesion, cfg: Cfg
+) -> difusion.ReciboDifusion:
+    if cfg.entorno != "desarrollo" or not cfg.soap_demo_url:
+        raise ErrorNegocio("DEMO_DESHABILITADA", "La integración de demostración está deshabilitada.", 404)
+    vacante = await servicio.obtener(sesion, actor, id_vacante)
+    if vacante.estado not in {"publicada", "en_proceso"}:
+        raise ErrorNegocio("VACANTE_NO_PUBLICADA", "Publica la vacante antes de simular su difusión.", 409)
+    return await difusion.enviar(cfg.soap_demo_url, vacante)

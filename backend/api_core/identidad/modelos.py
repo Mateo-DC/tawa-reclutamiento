@@ -35,9 +35,7 @@ class Usuario(Base):
         CheckConstraint("rol IN ('admin','reclutador','cliente')", name="rol_valido"),
         CheckConstraint("correo = lower(correo)", name="correo_normalizado"),
         CheckConstraint("intentos_fallidos >= 0", name="intentos_no_negativos"),
-        CheckConstraint(
-            "(rol = 'cliente') = (id_cliente IS NOT NULL)", name="cliente_coherente"
-        ),
+        CheckConstraint("(rol = 'cliente') = (id_cliente IS NOT NULL)", name="cliente_coherente"),
     )
 
     id_usuario: Mapped[uuid.UUID] = mapped_column(
@@ -46,24 +44,16 @@ class Usuario(Base):
     correo: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
     hash_clave: Mapped[str] = mapped_column(String(255), nullable=False)  # Argon2id
     rol: Mapped[str] = mapped_column(String(20), nullable=False)
-    activo: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("true")
-    )
+    activo: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
     # Bloqueo por intentos fallidos (RNF-03)
-    intentos_fallidos: Mapped[int] = mapped_column(
-        Integer, nullable=False, server_default=text("0")
-    )
+    intentos_fallidos: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # MFA TOTP: secreto cifrado a nivel de aplicacion (AES-256-GCM), nunca en claro
-    mfa_activo: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
+    mfa_activo: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     secreto_mfa: Mapped[bytes | None] = mapped_column(LargeBinary)
-    mfa_ultimo_paso: Mapped[int | None] = mapped_column(
-        BigInteger
-    )  # anti-repeticion de codigos TOTP
+    mfa_ultimo_paso: Mapped[int | None] = mapped_column(BigInteger)  # anti-repeticion de codigos TOTP
 
     # Aislamiento por cliente: un usuario `cliente` pertenece a UNA empresa; los demas roles no tienen cliente.
     id_cliente: Mapped[Any | None] = mapped_column(
@@ -72,13 +62,9 @@ class Usuario(Base):
         index=True,
     )
 
-    creado_en: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
-    reclutador: Mapped["Reclutador | None"] = relationship(
-        back_populates="usuario", uselist=False
-    )
+    reclutador: Mapped["Reclutador | None"] = relationship(back_populates="usuario", uselist=False)
 
 
 class Reclutador(Base):
@@ -113,13 +99,9 @@ class TokenRefresco(Base):
         nullable=False,
         index=True,
     )
-    familia: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False, index=True
-    )
+    familia: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     hash_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    creado_en: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revocado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -140,7 +122,5 @@ class CodigoRecuperacionMfa(Base):
         index=True,
     )
     hash_codigo: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    creado_en: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

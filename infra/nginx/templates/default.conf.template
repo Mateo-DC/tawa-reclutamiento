@@ -79,10 +79,12 @@ server {
     proxy_pass http://api_core;
   }
 
-  # /soap/ -> soap-workin (Etapa 3)
-
   location / {
     root /usr/share/nginx/html;
-    try_files $uri $uri/ /index.html;   # SPA Angular (Etapa 2)
+    try_files $uri $uri/ /index.html;
+    include /etc/nginx/conf.d/snippets/cabeceras.conf;
+    # Angular Material inserta estilos de componentes y aplica estilos en línea.
+    add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+    add_header Cache-Control "no-cache" always;
   }
 }

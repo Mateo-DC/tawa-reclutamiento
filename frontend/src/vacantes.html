@@ -1,0 +1,71 @@
+<div class="encabezado">
+  <h1>Vacantes</h1>
+  @if (gestiona) {<button mat-flat-button (click)="editar()" [disabled]="ocupado()">Nueva vacante</button>}
+</div>
+@if (error()) {<p class="error" role="alert">{{error()}}</p>}
+@if (aviso()) {<p class="aviso" role="status">{{aviso()}}</p>}
+@if (formulario()) {
+  <form class="panel cuadrilla" [formGroup]="form" (ngSubmit)="guardar()">
+    <h2>{{editando() ? 'Editar vacante' : 'Registrar vacante'}}</h2>
+    @if (!editando()) {
+      <div class="campo"><label for="empresa-vacante">Empresa</label>
+        <select id="empresa-vacante" formControlName="id_cliente" required><option value="">Selecciona una empresa</option>
+          @for (cliente of clientes(); track cliente.id_cliente) {<option [value]="cliente.id_cliente">{{cliente.razon_social}}</option>}
+        </select>
+      </div>
+      @if (!clientes().length) {<p><a routerLink="/clientes">Registra un cliente activo</a> para crear una vacante.</p>}
+    }
+    @if (admin) {
+      <div class="campo"><label for="reclutador-vacante">Reclutador</label>
+        <select id="reclutador-vacante" formControlName="id_reclutador" required><option value="">Selecciona un reclutador</option>
+          @if (editando(); as actual) {
+            <option [value]="actual.id_reclutador">{{actual.reclutador}} (asignación actual)</option>
+          }
+          @for (r of reclutadores(); track r.id_reclutador) {
+            @if (r.id_reclutador !== editando()?.id_reclutador) {<option [value]="r.id_reclutador">{{r.nombres}}</option>}
+          }
+        </select>
+      </div>
+      @if (!editando() && !reclutadores().length) {<p><a routerLink="/usuarios">Crea un usuario reclutador</a> para asignarlo.</p>}
+    }
+    <label>Cargo <input formControlName="cargo" required minlength="3" maxlength="150"></label>
+    <label>Ubicación <input formControlName="ubicacion" maxlength="120"></label>
+    <label>Número de posiciones <input formControlName="numero_posiciones" type="number" required min="1" max="500" step="1"></label>
+    <label class="ancho">Descripción <textarea formControlName="descripcion" maxlength="10000" rows="4" aria-describedby="descripcion-ayuda"></textarea>
+      <small id="descripcion-ayuda">Para publicar, indica una ubicación y una descripción de al menos 30 caracteres.</small>
+    </label>
+    <div class="acciones ancho">
+      <button mat-flat-button type="submit" [disabled]="formInvalido() || ocupado()">{{editando() ? 'Guardar cambios' : 'Guardar borrador'}}</button>
+      <button mat-button type="button" (click)="formulario.set(false)" [disabled]="ocupado()">Cancelar</button>
+    </div>
+  </form>
+}
+<form class="panel filtros" [formGroup]="filtros" (ngSubmit)="buscar()">
+  <label>Buscar cargo <input type="search" formControlName="q" maxlength="100"></label>
+  <div class="campo"><label for="estado-filtro">Estado</label>
+        <select id="estado-filtro" formControlName="estado"><option value="">Todos</option>
+    @for (estado of claves; track estado) {<option [value]="estado">{{estados[estado]}}</option>}
+  </select>
+      </div>
+  <button mat-stroked-button type="submit" [disabled]="ocupado() || filtrosInvalidos()">Filtrar</button>
+</form>
+<div class="panel tabla">
+  <table>
+    <thead><tr><th>Cargo</th><th>Cliente</th><th>Reclutador</th><th>Estado</th>@if (gestiona) {<th>Acciones</th>}</tr></thead>
+    <tbody>
+      @for (vacante of items(); track vacante.id_vacante) {
+        <tr>
+          <td><a [routerLink]="['/vacantes', vacante.id_vacante]">{{vacante.cargo}}</a></td>
+          <td>{{vacante.cliente}}</td><td>{{vacante.reclutador}}</td><td>{{estados[vacante.estado]}}</td>
+          @if (gestiona) {
+            <td>@if (vacante.estado !== 'cerrada') {<button mat-button (click)="editar(vacante)" [disabled]="ocupado()" [attr.aria-label]="'Editar ' + vacante.cargo">Editar</button>}</td>
+          }
+        </tr>
+      } @empty {
+        @if (!ocupado()) {<tr><td [attr.colspan]="gestiona ? 5 : 4">Sin vacantes para mostrar.</td></tr>}
+      }
+    </tbody>
+  </table>
+  @if (cursor()) {<button mat-button (click)="mas()" [disabled]="ocupado()">Cargar más</button>}
+  @if (ocupado()) {<p role="status">Procesando…</p>}
+</div>

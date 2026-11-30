@@ -22,7 +22,7 @@ Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 2, backen
 | §14 observabilidad: p95, errores, tamano BD, alertas de disponibilidad | api-core, Prometheus, Grafana | Metricas HTTP + `bd_disponible`/`bd_tamano_bytes`; 7 reglas; dashboard provisionado | `test_metricas_*`, `promtool test rules` (`evidencias/g1/prometheus-reglas.txt`), `validar_dashboard.py` (`prometheus-dashboard.txt`) | G1 | ✅ (sin render en Grafana ni canal de alertas); ⬜ metricas de Celery (Etapa 3) |
 | §10 CI (lint, pruebas, cobertura, pip-audit, npm audit, Trivy, OpenAPI) | CI | `.github/workflows/ci.yml` (4 jobs), Dependabot, plantilla de PR con DoD | `actionlint` limpio; comandos ejecutados en local | G1 | 🟡 falta primera ejecucion en GitHub y proteccion de rama (`docs/ci.md`) |
 
-## Etapa 2 (backend) — pendiente de G2: frontend (E6-E8)
+## Etapa 2 · Gestión de vacantes y demostración SOA
 | Requisito | Servicio | Componente / decision | Prueba | Puerta | Estado |
 |---|---|---|---|---|---|
 | RF-01 gestion de vacantes (crear, editar, asignar, estados) / PN-01 | SV-01 | `vacantes/` + maquina de estados pura; reasignacion solo admin | `test_vacantes.py` (23), `test_matriz_completa_de_transiciones` (16 pares), `test_etapa2_unitarias.py` | G2 | ✅ backend |
@@ -33,5 +33,8 @@ Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 2, backen
 | RNF-04 DNI/correo cifrados + indice ciego, payload minimo, DNI revelado auditado | SV-03* | AES-256-GCM + HMAC; lista blanca | `test_importa_cifra_y_no_filtra_datos_personales`, `test_revelar_dni_esta_restringido_y_auditado`, `test_indice_ciego_*` | G2 | ✅ |
 | Seguridad de carga de archivos | SV-03* | zip-bomb, macros, bomba XML, extension/contenido | `test_archivos.py` (mutacion de defusedxml verificada) | G2 | ✅ |
 | Importar 1 000 postulaciones <= 2 min | SV-03* | Consultas por lote + insercion masiva | `test_rendimiento_1000_postulaciones_...` (0,55 s en el entorno de pruebas) | G2/G3 | ✅ (repetir con Locust en G4) |
-| OpenAPI v1 | api-core | `docs/contratos/openapi.json` (26 rutas) | `test_contrato.py` | G2 | ✅ |
-| RNF-01 publicar en <= 3 pasos / <= 3 min; SUS | Frontend | Angular (E6-E7) | — | G2/G5 | ⬜ |
+| OpenAPI v1 | api-core | `docs/contratos/openapi.json` (28 rutas, versión 1.0.0) | `test_contrato.py` | G2 | ✅ |
+| RNF-01 publicar en ≤ 3 pasos / ≤ 3 min; SUS | Frontend | Nueva vacante → Guardar borrador → Publicar en el portal | [Demostración](demo-soa.md) | G2/G5 | 🟡 Flujo implementado. Pendiente la aceptación de tiempos con usuarios y SUS |
+| RNF-03 acceso, MFA y RBAC | SV-07 + Angular | Guards, una sola rotación concurrente, interfaz por rol | `frontend/src/api.spec.ts` y `test_sv07.py` | G2 | ✅ |
+| RF-03 (parcial) importación desde interfaz | SV-03* + Angular | Validación previa, plantilla CSV e informe | `test_importacion.py` y [demostración](demo-soa.md) | G2 | ✅ |
+| Difusión SOAP simulada | SV-01 + adaptador SOAP | HTTP REST a SOAP 1.1, referencia por versión de vacante y correlación | `test_demo_soa.py` y [demostración](demo-soa.md) | Demo | ✅ |

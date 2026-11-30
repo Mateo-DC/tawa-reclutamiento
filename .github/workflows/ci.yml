@@ -74,13 +74,14 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq nginx gettext-base
           sudo systemctl stop nginx || true
           sudo infra/nginx/probar-nginx.sh
-      - name: Nginx - sintaxis con la imagen de produccion
+      - name: Nginx - build de la SPA y sintaxis de la imagen
         run: |
+          docker build -f infra/nginx/Dockerfile -t tawa/portal:ci .
           infra/nginx/generar-certs-dev.sh
           docker run --rm --add-host api-core:127.0.0.1 \
             -e NGINX_ENVSUBST_FILTER='^NGINX_' -e NGINX_SERVER_NAME=localhost -e NGINX_PUERTO_HTTPS=8443 -e NGINX_HSTS_MAX_AGE=31536000 \
             -v "$PWD/infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$PWD/infra/nginx/templates:/etc/nginx/templates:ro" \
-            -v "$PWD/infra/nginx/certs:/etc/nginx/certs:ro" nginx:1.27-alpine nginx -t
+            -v "$PWD/infra/nginx/certs:/etc/nginx/certs:ro" tawa/portal:ci nginx -t
       - name: docker-compose.yml valido
         env:
           POSTGRES_DB: tawa
@@ -106,6 +107,8 @@ jobs:
         run: docker build -t tawa/api-core:ci backend
       - name: Build postgres + pgBackRest
         run: docker build -t tawa/postgres-pgbackrest:ci infra/postgres
+      - name: Build adaptador SOAP de demostracion
+        run: docker build -t tawa/soap-workin:ci infra/soap-workin
       - name: Trivy - api-core (CRITICAL/HIGH con correccion disponible => falla)
         uses: aquasecurity/trivy-action@0.28.0
         with:
@@ -137,16 +140,13 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - id: existe
-        working-directory: .
-        run: echo "valor=$([ -f frontend/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - if: steps.existe.outputs.valor == 'true'
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24.22.3
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - if: steps.existe.outputs.valor == 'true'
-        run: npm ci && npm audit --audit-level=high && npm run lint --if-present && npm test --if-present && npm run build --if-present
-      - if: steps.existe.outputs.valor != 'true'
-        run: echo "Sin frontend todavia - Etapa 2 - job sin efecto."
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

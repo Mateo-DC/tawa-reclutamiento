@@ -15,3 +15,5 @@ node_modules/
 *.patch.bak
 infra/nginx/certs/*
 !infra/nginx/certs/.gitignore
+frontend/dist/
+frontend/.angular/

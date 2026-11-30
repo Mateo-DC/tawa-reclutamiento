@@ -102,3 +102,14 @@ class SolicitudActualizarUsuario(_Estricto):
 class PaginaUsuarios(BaseModel):
     items: list[UsuarioSalida]
     siguiente_cursor: uuid.UUID | None = None
+
+
+class ReclutadorSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id_reclutador: uuid.UUID
+    nombres: str
+
+
+class PaginaReclutadores(BaseModel):
+    items: list[ReclutadorSalida]
+    siguiente_cursor: uuid.UUID | None = None

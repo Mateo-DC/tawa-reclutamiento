@@ -1,0 +1,9 @@
+**
+!frontend/
+!frontend/**
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+!infra/
+!infra/nginx/
+!infra/nginx/Dockerfile

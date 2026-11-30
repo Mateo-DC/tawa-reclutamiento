@@ -13,18 +13,14 @@ target_metadata = Base.metadata
 
 
 def _url() -> str:
-    url = os.environ.get("TAWA_BD_MIGRACION_URL") or os.environ.get(
-        "TAWA_BASE_DATOS_URL"
-    )
+    url = os.environ.get("TAWA_BD_MIGRACION_URL") or os.environ.get("TAWA_BASE_DATOS_URL")
     if not url:
         raise RuntimeError("Defina TAWA_BD_MIGRACION_URL (o TAWA_BASE_DATOS_URL).")
     return url
 
 
 def _ejecutar(conexion) -> None:
-    context.configure(
-        connection=conexion, target_metadata=target_metadata, compare_type=True
-    )
+    context.configure(connection=conexion, target_metadata=target_metadata, compare_type=True)
     with context.begin_transaction():
         context.run_migrations()
 

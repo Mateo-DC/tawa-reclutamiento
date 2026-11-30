@@ -38,9 +38,7 @@ async def obtener_redis(
     "/salud",
     response_model=EstadoSalud,
     summary="Estado del servicio",
-    responses={
-        503: {"model": EstadoSalud, "description": "Algun componente no responde"}
-    },
+    responses={503: {"model": EstadoSalud, "description": "Algun componente no responde"}},
 )
 async def salud(
     respuesta: Response,
