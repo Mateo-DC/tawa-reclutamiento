@@ -22,3 +22,9 @@ Ver README. El comando es idempotente. Luego el admin crea al resto de usuarios 
 - `TAWA_JWT_SECRETO`: al cambiarlo se invalidan los tokens de acceso vigentes (maximo 15 min de impacto) y los de preautenticacion.
 - `TAWA_CLAVE_CIFRADO`: cifra los secretos MFA y deriva el HMAC de los codigos de recuperacion. Cambiarla SIN migrar los datos
   invalida el MFA de todos los usuarios; hay que reiniciarlo para cada uno. (Re-cifrado con doble clave: pendiente, ver ADR-002.)
+
+## Clave del indice ciego (`TAWA_CLAVE_INDICE`, Etapa 2)
+- Protege la unicidad y la busqueda exacta de **DNI y correo de candidatos** (HMAC-SHA256). Es **distinta** de `TAWA_CLAVE_CIFRADO` y debe custodiarse
+  por separado: un DNI tiene solo 8 digitos, asi que con la BD **y** esta clave los DNI serian recuperables por fuerza bruta.
+- Perderla = no poder detectar candidatos existentes (cada importacion los crearia de nuevo). Rotarla exige descifrar cada DNI/correo y recalcular
+  `dni_indice`/`correo_indice` en una migracion de datos (no implementada todavia; backlog junto con el versionado de `TAWA_CLAVE_CIFRADO`).

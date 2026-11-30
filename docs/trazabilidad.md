@@ -1,5 +1,5 @@
 # Trazabilidad: requisito -> servicio -> componente -> prueba -> puerta
-Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 1, bloque 3 (T8-T12). Resumen de puerta: `docs/g1-checklist.md`.
+Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 2, backend (E1-E5). Resumen de puerta: `docs/g1-checklist.md`.
 
 | Requisito | Servicio | Componente / decision | Prueba | Puerta | Estado |
 |---|---|---|---|---|---|
@@ -21,3 +21,17 @@ Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 1, bloque
 | PA-08 trazabilidad y versionado | repo | Alembic versionado, ADR-001, lockfiles, CHANGELOG | `alembic check` en pruebas | G1 | ✅ |
 | §14 observabilidad: p95, errores, tamano BD, alertas de disponibilidad | api-core, Prometheus, Grafana | Metricas HTTP + `bd_disponible`/`bd_tamano_bytes`; 7 reglas; dashboard provisionado | `test_metricas_*`, `promtool test rules` (`evidencias/g1/prometheus-reglas.txt`), `validar_dashboard.py` (`prometheus-dashboard.txt`) | G1 | ✅ (sin render en Grafana ni canal de alertas); ⬜ metricas de Celery (Etapa 3) |
 | §10 CI (lint, pruebas, cobertura, pip-audit, npm audit, Trivy, OpenAPI) | CI | `.github/workflows/ci.yml` (4 jobs), Dependabot, plantilla de PR con DoD | `actionlint` limpio; comandos ejecutados en local | G1 | 🟡 falta primera ejecucion en GitHub y proteccion de rama (`docs/ci.md`) |
+
+## Etapa 2 (backend) — pendiente de G2: frontend (E6-E8)
+| Requisito | Servicio | Componente / decision | Prueba | Puerta | Estado |
+|---|---|---|---|---|---|
+| RF-01 gestion de vacantes (crear, editar, asignar, estados) / PN-01 | SV-01 | `vacantes/` + maquina de estados pura; reasignacion solo admin | `test_vacantes.py` (23), `test_matriz_completa_de_transiciones` (16 pares), `test_etapa2_unitarias.py` | G2 | ✅ backend |
+| RF-01 clientes (alta, edicion, activacion) | SV-01 | `clientes/`, RUC con digito verificador | `test_clientes.py` (6), `test_ruc_*` | G2 | ✅ backend |
+| RNF-03 aislamiento por cliente / rol | SV-01 | Visibilidad por rol, 404 indistinguible, filtros que no amplian | `test_matriz_de_visibilidad`, `test_los_filtros_no_amplian_la_visibilidad`, `test_listado_aislado_por_cliente`, `test_rbac_estructural` (25 operaciones) | G2 | ✅ |
+| RNF-03 integridad concurrente | SV-01 | `version` + `FOR UPDATE` | `test_la_edicion_espera_al_bloqueo_y_no_pisa_cambios_ajenos` (mutacion verificada) | G2 | ✅ |
+| RF-03 (parcial) importacion por archivo | SV-03* | `postulaciones/` (lectura segura, validacion, reutilizacion sin fusion) | `test_importacion.py` (17), `test_archivos.py` (17) | G2 | ✅ backend (*dedup difusa: Etapa 3) |
+| RNF-04 DNI/correo cifrados + indice ciego, payload minimo, DNI revelado auditado | SV-03* | AES-256-GCM + HMAC; lista blanca | `test_importa_cifra_y_no_filtra_datos_personales`, `test_revelar_dni_esta_restringido_y_auditado`, `test_indice_ciego_*` | G2 | ✅ |
+| Seguridad de carga de archivos | SV-03* | zip-bomb, macros, bomba XML, extension/contenido | `test_archivos.py` (mutacion de defusedxml verificada) | G2 | ✅ |
+| Importar 1 000 postulaciones <= 2 min | SV-03* | Consultas por lote + insercion masiva | `test_rendimiento_1000_postulaciones_...` (0,55 s en el entorno de pruebas) | G2/G3 | ✅ (repetir con Locust en G4) |
+| OpenAPI v1 | api-core | `docs/contratos/openapi.json` (26 rutas) | `test_contrato.py` | G2 | ✅ |
+| RNF-01 publicar en <= 3 pasos / <= 3 min; SUS | Frontend | Angular (E6-E7) | — | G2/G5 | ⬜ |

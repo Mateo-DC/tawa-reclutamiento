@@ -12,3 +12,6 @@ argon2-cffi
 PyJWT
 cryptography
 email-validator
+python-multipart
+openpyxl
+defusedxml

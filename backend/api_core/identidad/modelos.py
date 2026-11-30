@@ -35,6 +35,9 @@ class Usuario(Base):
         CheckConstraint("rol IN ('admin','reclutador','cliente')", name="rol_valido"),
         CheckConstraint("correo = lower(correo)", name="correo_normalizado"),
         CheckConstraint("intentos_fallidos >= 0", name="intentos_no_negativos"),
+        CheckConstraint(
+            "(rol = 'cliente') = (id_cliente IS NOT NULL)", name="cliente_coherente"
+        ),
     )
 
     id_usuario: Mapped[uuid.UUID] = mapped_column(
@@ -62,8 +65,12 @@ class Usuario(Base):
         BigInteger
     )  # anti-repeticion de codigos TOTP
 
-    # Aislamiento por cliente. La FK a cliente.id_cliente se agrega en la Etapa 2.
-    id_cliente: Mapped[Any | None] = mapped_column(UUID(as_uuid=True))
+    # Aislamiento por cliente: un usuario `cliente` pertenece a UNA empresa; los demas roles no tienen cliente.
+    id_cliente: Mapped[Any | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("cliente.id_cliente", ondelete="RESTRICT"),
+        index=True,
+    )
 
     creado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

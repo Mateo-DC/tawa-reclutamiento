@@ -88,6 +88,8 @@ class SolicitudCrearUsuario(_Estricto):
     def _coherencia(self) -> Self:
         if self.rol == "reclutador" and not self.nombres:
             raise ValueError("nombres es obligatorio para el rol reclutador")
+        if self.rol == "cliente" and self.id_cliente is None:
+            raise ValueError("id_cliente es obligatorio para el rol cliente")
         if self.rol != "cliente" and self.id_cliente is not None:
             raise ValueError("id_cliente solo aplica al rol cliente")
         return self

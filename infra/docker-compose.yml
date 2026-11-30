@@ -123,6 +123,7 @@ services:
       # SV-07: secretos solo por entorno (sin valores por defecto)
       TAWA_JWT_SECRETO: ${TAWA_JWT_SECRETO:?defina TAWA_JWT_SECRETO}
       TAWA_CLAVE_CIFRADO: ${TAWA_CLAVE_CIFRADO:?defina TAWA_CLAVE_CIFRADO}
+      TAWA_CLAVE_INDICE: ${TAWA_CLAVE_INDICE:?defina TAWA_CLAVE_INDICE}
       # La red interna solo la alcanzan nuestros contenedores: se acepta X-Forwarded-For de Nginx
       TAWA_PROXIES_CONFIABLES: ${TAWA_PROXIES_CONFIABLES:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
     depends_on:

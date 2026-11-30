@@ -1,0 +1,6 @@
+# Rendimiento de la importacion (umbral seccion 10: 1 000 postulaciones en <= 2 min)
+# Ejecutado: 2026-11-30 19:48:39 UTC · Linux de desarrollo del asistente, PostgreSQL 16 local, sin Docker ni red.
+# Repetir en el entorno del equipo y, para carga concurrente, con Locust (Etapa 4).
+
+RENDIMIENTO importar 1000 filas: 0.54 s
+1 passed, 16 deselected in 1.66s

@@ -13,6 +13,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api_core.clientes.modelos import Cliente
 from api_core.core import cifrado, seguridad
 from api_core.core.auditoria import registrar
 from api_core.core.config import Configuracion
@@ -367,6 +368,8 @@ async def crear_usuario(
     problemas = validar_clave(datos.clave, correo)
     if problemas:
         raise _err_clave_debil(problemas)
+    if datos.id_cliente is not None and await sesion.get(Cliente, datos.id_cliente) is None:
+        raise ErrorNegocio("CLIENTE_NO_ENCONTRADO", "El cliente indicado no existe.", 422)
     u = Usuario(
         correo=correo, hash_clave=seguridad.hashear_clave(datos.clave), rol=datos.rol, id_cliente=datos.id_cliente
     )

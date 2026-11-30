@@ -92,6 +92,7 @@ jobs:
           GRAFANA_ADMIN_CLAVE: ci
           TAWA_JWT_SECRETO: ci
           TAWA_CLAVE_CIFRADO: ci
+          TAWA_CLAVE_INDICE: ci
           PGBACKREST_CLAVE_CIFRADO: ci
         run: docker compose -f infra/docker-compose.yml config -q
 

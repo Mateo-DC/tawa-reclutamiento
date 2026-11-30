@@ -10,13 +10,17 @@ from prometheus_client import CONTENT_TYPE_LATEST, Gauge, generate_latest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api_core.clientes.router import router as router_clientes
 from api_core.core.config import obtener_configuracion
 from api_core.core.db import cerrar_motor, obtener_sesion
 from api_core.core.errores import registrar_manejadores
 from api_core.core.logging import configurar_logging
 from api_core.core.middleware import MiddlewareObservabilidad
 from api_core.identidad.router import router_auth, router_usuarios
+from api_core.postulaciones.router import router as router_postulaciones
+from api_core.postulaciones.router import router_candidatos, router_portales
 from api_core.salud.router import router as router_salud
+from api_core.vacantes.router import router as router_vacantes
 
 PREFIJO = "/api/v1"
 BD_DISPONIBLE = Gauge("bd_disponible", "1 si la base de datos responde, 0 si no")
@@ -54,6 +58,11 @@ def crear_app() -> FastAPI:
     app.include_router(router_salud, prefix=PREFIJO)
     app.include_router(router_auth, prefix=PREFIJO)
     app.include_router(router_usuarios, prefix=PREFIJO)
+    app.include_router(router_clientes, prefix=PREFIJO)
+    app.include_router(router_vacantes, prefix=PREFIJO)
+    app.include_router(router_postulaciones, prefix=PREFIJO)
+    app.include_router(router_candidatos, prefix=PREFIJO)
+    app.include_router(router_portales, prefix=PREFIJO)
 
     @app.get("/metrics", include_in_schema=False)
     async def metricas(sesion: AsyncSession = Depends(obtener_sesion)) -> Response:  # solo red interna

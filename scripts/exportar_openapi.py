@@ -15,6 +15,7 @@ for k, v in {  # valores ficticios: solo para poder importar la app (no se conec
     "TAWA_BASE_DATOS_URL": "postgresql+asyncpg://x:x@127.0.0.1:1/x",
     "TAWA_JWT_SECRETO": "x" * 40,
     "TAWA_CLAVE_CIFRADO": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "TAWA_CLAVE_INDICE": "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
 }.items():
     os.environ.setdefault(k, v)
 

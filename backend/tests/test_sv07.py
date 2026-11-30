@@ -4,109 +4,17 @@ import asyncio
 import json
 import time
 import uuid
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import asyncpg
 import pytest
-from argon2 import PasswordHasher
-from httpx import ASGITransport, AsyncClient, Response
 
 from api_core.core import seguridad
-from api_core.core.config import obtener_configuracion
-from api_core.core.db import cerrar_motor
 from api_core.identidad import cli, totp
-from api_core.main import app
-from tests.pg_util import ROL_APP, URL_ADMIN, con_bd
+from tests.helpers_api import CLAVE, CLAVE_ADMIN, Api  # noqa: F401
+from tests.pg_util import URL_ADMIN
 
 pytestmark = [pytest.mark.integracion, pytest.mark.skipif(not URL_ADMIN, reason="sin TAWA_TEST_PG_URL")]
-CLAVE = "una-clave-larga-y-unica-9"
-CLAVE_ADMIN = "otra clave larga para admin 7"
-
-
-@dataclass
-class Api:
-    c: AsyncClient
-    url: str
-
-    async def sql(self, consulta: str, *args: Any) -> list[asyncpg.Record]:
-        con = await asyncpg.connect(self.url)
-        try:
-            return await con.fetch(consulta, *args)
-        finally:
-            await con.close()
-
-    async def crear(self, correo: str, rol: str = "reclutador", clave: str = CLAVE, activo: bool = True) -> uuid.UUID:
-        r = await self.sql(
-            "INSERT INTO usuario (correo, hash_clave, rol, activo) VALUES ($1,$2,$3,$4) RETURNING id_usuario",
-            correo,
-            seguridad.hashear_clave(clave),
-            rol,
-            activo,
-        )
-        return r[0]["id_usuario"]
-
-    async def post(self, ruta: str, cuerpo: dict[str, Any] | None = None, token: str | None = None) -> Response:
-        cab = {"Authorization": f"Bearer {token}"} if token else {}
-        return await self.c.post(f"/api/v1{ruta}", json=cuerpo or {}, headers=cab)
-
-    async def login(self, correo: str, clave: str = CLAVE) -> Response:
-        return await self.post("/auth/login", {"correo": correo, "clave": clave})
-
-    async def sesion(self, correo: str, clave: str = CLAVE) -> dict[str, Any]:
-        r = await self.login(correo, clave)
-        assert r.status_code == 200, r.text
-        assert r.json()["estado"] == "autenticado"
-        return r.json()["tokens"]
-
-    async def admin_con_mfa(self, correo: str = "admin@tawa.pe") -> dict[str, Any]:
-        await self.crear(correo, "admin", CLAVE_ADMIN)
-        r = (await self.login(correo, CLAVE_ADMIN)).json()
-        assert r["estado"] == "mfa_enrolamiento_requerido" and r["tokens"] is None
-        enr = (await self.post("/auth/mfa/enrolar", {"token_mfa": r["token_mfa"]})).json()
-        act = await self.post(
-            "/auth/mfa/activar", {"token_mfa": r["token_mfa"], "codigo": totp.codigo_para(enr["secreto"], time.time())}
-        )
-        assert act.status_code == 200, act.text
-        d = act.json()
-        return {
-            "correo": correo,
-            "secreto": enr["secreto"],
-            "tokens": d["tokens"],
-            "codigos": d["codigos_recuperacion"],
-        }
-
-    async def login_admin(self, adm: dict[str, Any]) -> Response:
-        await self.sql("UPDATE usuario SET mfa_ultimo_paso = 0 WHERE correo = $1", adm["correo"])
-        r = (await self.login(adm["correo"], CLAVE_ADMIN)).json()
-        assert r["estado"] == "mfa_requerido"
-        return await self.post(
-            "/auth/mfa/verificar",
-            {"token_mfa": r["token_mfa"], "codigo": totp.codigo_para(adm["secreto"], time.time())},
-        )
-
-    async def acciones(self, accion: str) -> int:
-        return (await self.sql("SELECT count(*) AS n FROM auditoria WHERE accion = $1", accion))[0]["n"]
-
-
-@pytest.fixture
-async def api(bd, monkeypatch):
-    url, nombre = bd
-    monkeypatch.setenv(
-        "TAWA_BASE_DATOS_URL",
-        con_bd(URL_ADMIN, nombre, ROL_APP, "app_pw").replace("postgresql://", "postgresql+asyncpg://"),
-    )
-    obtener_configuracion.cache_clear()
-    await cerrar_motor()
-    monkeypatch.setattr(seguridad, "_hasher", PasswordHasher(time_cost=1, memory_cost=8, parallelism=1))  # velocidad
-    monkeypatch.setattr(seguridad, "_hash_ficticio", None)
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://prueba") as c:
-        yield Api(c, url)
-    await cerrar_motor()
-    obtener_configuracion.cache_clear()
-
-
 # ------------------------------------------------------------------ login y MFA
 
 
@@ -452,7 +360,7 @@ async def test_crear_usuario(api):
     assert (await api.sql("SELECT nombres FROM reclutador"))[0]["nombres"] == "Ana Torres"
     dup = await api.post("/usuarios", {**base, "nombres": "Ana Torres"}, h)
     assert dup.status_code == 409 and dup.json()["codigo"] == "CORREO_EXISTENTE"
-    debil = await api.post("/usuarios", {"correo": "x@tawa.pe", "clave": "password1234", "rol": "cliente"}, h)
+    debil = await api.post("/usuarios", {"correo": "x@tawa.pe", "clave": "password1234", "rol": "admin"}, h)
     assert debil.status_code == 422 and debil.json()["codigo"] == "CLAVE_NO_PERMITIDA"
     cli_mal = await api.post(
         "/usuarios",
@@ -460,6 +368,16 @@ async def test_crear_usuario(api):
         h,
     )
     assert cli_mal.status_code == 422
+    sin_empresa = await api.post(
+        "/usuarios", {"correo": "z@tawa.pe", "clave": "clave larga distinta 9", "rol": "cliente"}, h
+    )
+    assert sin_empresa.status_code == 422  # el rol cliente exige id_cliente
+    inexistente = await api.post(
+        "/usuarios",
+        {"correo": "w@tawa.pe", "clave": "clave larga distinta 9", "rol": "cliente", "id_cliente": str(uuid.uuid4())},
+        h,
+    )
+    assert inexistente.status_code == 422 and inexistente.json()["codigo"] == "CLIENTE_NO_ENCONTRADO"
     assert (await api.login("nueva.rec@tawa.pe", "clave larga de la reclutadora 3")).status_code == 200
     ev = (await api.sql("SELECT detalle FROM auditoria WHERE accion='usuario_creado'"))[0]["detalle"]
     assert json.loads(ev) == {"rol": "reclutador"}

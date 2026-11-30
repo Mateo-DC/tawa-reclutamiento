@@ -1,6 +1,265 @@
 {
   "components": {
     "schemas": {
+      "Body_importar_api_v1_postulaciones_importar_post": {
+        "properties": {
+          "archivo": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Archivo .csv o .xlsx",
+            "title": "Archivo",
+            "type": "string"
+          },
+          "id_portal": {
+            "minimum": 1.0,
+            "title": "Id Portal",
+            "type": "integer"
+          },
+          "id_vacante": {
+            "format": "uuid",
+            "title": "Id Vacante",
+            "type": "string"
+          },
+          "simular": {
+            "default": false,
+            "description": "true: valida y reporta sin guardar nada",
+            "title": "Simular",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archivo",
+          "id_vacante",
+          "id_portal"
+        ],
+        "title": "Body_importar_api_v1_postulaciones_importar_post",
+        "type": "object"
+      },
+      "CandidatoResumen": {
+        "properties": {
+          "dni_enmascarado": {
+            "examples": [
+              "*****678"
+            ],
+            "title": "Dni Enmascarado",
+            "type": "string"
+          },
+          "id_candidato": {
+            "format": "uuid",
+            "title": "Id Candidato",
+            "type": "string"
+          },
+          "nombre_completo": {
+            "title": "Nombre Completo",
+            "type": "string"
+          },
+          "telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefono"
+          }
+        },
+        "required": [
+          "id_candidato",
+          "nombre_completo",
+          "dni_enmascarado",
+          "telefono"
+        ],
+        "title": "CandidatoResumen",
+        "type": "object"
+      },
+      "CerrarVacante": {
+        "additionalProperties": false,
+        "properties": {
+          "motivo": {
+            "examples": [
+              "Posicion cubierta por un candidato interno"
+            ],
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Motivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "motivo"
+        ],
+        "title": "CerrarVacante",
+        "type": "object"
+      },
+      "ClienteActualizar": {
+        "additionalProperties": false,
+        "properties": {
+          "activo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Solo admin",
+            "title": "Activo"
+          },
+          "contacto": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contacto"
+          },
+          "razon_social": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Razon Social"
+          }
+        },
+        "title": "ClienteActualizar",
+        "type": "object"
+      },
+      "ClienteCrear": {
+        "additionalProperties": false,
+        "properties": {
+          "contacto": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contacto"
+          },
+          "razon_social": {
+            "examples": [
+              "Minera Andina S.A.C."
+            ],
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Razon Social",
+            "type": "string"
+          },
+          "ruc": {
+            "examples": [
+              "20100070970"
+            ],
+            "pattern": "^\\d{11}$",
+            "title": "Ruc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "razon_social",
+          "ruc"
+        ],
+        "title": "ClienteCrear",
+        "type": "object"
+      },
+      "ClienteSalida": {
+        "properties": {
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          },
+          "contacto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contacto"
+          },
+          "creado_en": {
+            "format": "date-time",
+            "title": "Creado En",
+            "type": "string"
+          },
+          "id_cliente": {
+            "format": "uuid",
+            "title": "Id Cliente",
+            "type": "string"
+          },
+          "razon_social": {
+            "title": "Razon Social",
+            "type": "string"
+          },
+          "ruc": {
+            "title": "Ruc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id_cliente",
+          "razon_social",
+          "ruc",
+          "contacto",
+          "activo",
+          "creado_en"
+        ],
+        "title": "ClienteSalida",
+        "type": "object"
+      },
+      "DniRevelado": {
+        "properties": {
+          "dni": {
+            "title": "Dni",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dni"
+        ],
+        "title": "DniRevelado",
+        "type": "object"
+      },
+      "ErrorFila": {
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "fila": {
+            "title": "Fila",
+            "type": "integer"
+          },
+          "mensaje": {
+            "description": "Nunca incluye valores de la fila (pueden ser datos personales)",
+            "title": "Mensaje",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fila",
+          "codigo",
+          "mensaje"
+        ],
+        "title": "ErrorFila",
+        "type": "object"
+      },
       "ErrorRespuesta": {
         "properties": {
           "codigo": {
@@ -83,6 +342,60 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "PaginaClientes": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClienteSalida"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "siguiente_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siguiente Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PaginaClientes",
+        "type": "object"
+      },
+      "PaginaPostulaciones": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostulacionSalida"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "siguiente_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siguiente Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PaginaPostulaciones",
+        "type": "object"
+      },
       "PaginaUsuarios": {
         "properties": {
           "items": {
@@ -109,6 +422,169 @@
           "items"
         ],
         "title": "PaginaUsuarios",
+        "type": "object"
+      },
+      "PaginaVacantes": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VacanteSalida"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "siguiente_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siguiente Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PaginaVacantes",
+        "type": "object"
+      },
+      "PortalActualizar": {
+        "additionalProperties": false,
+        "properties": {
+          "activo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activo"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          }
+        },
+        "title": "PortalActualizar",
+        "type": "object"
+      },
+      "PortalCrear": {
+        "additionalProperties": false,
+        "properties": {
+          "nombre": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "API",
+              "archivo"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "tipo"
+        ],
+        "title": "PortalCrear",
+        "type": "object"
+      },
+      "PortalSalida": {
+        "properties": {
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          },
+          "id_portal": {
+            "title": "Id Portal",
+            "type": "integer"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "API",
+              "archivo"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id_portal",
+          "nombre",
+          "tipo",
+          "activo"
+        ],
+        "title": "PortalSalida",
+        "type": "object"
+      },
+      "PostulacionSalida": {
+        "properties": {
+          "candidato": {
+            "$ref": "#/components/schemas/CandidatoResumen"
+          },
+          "estado": {
+            "enum": [
+              "recibida",
+              "preseleccionada",
+              "entrevista",
+              "finalista",
+              "seleccionada",
+              "descartada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha": {
+            "format": "date-time",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "id_postulacion": {
+            "format": "uuid",
+            "title": "Id Postulacion",
+            "type": "string"
+          },
+          "id_vacante": {
+            "format": "uuid",
+            "title": "Id Vacante",
+            "type": "string"
+          },
+          "portal": {
+            "title": "Portal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id_postulacion",
+          "id_vacante",
+          "candidato",
+          "portal",
+          "estado",
+          "fecha"
+        ],
+        "title": "PostulacionSalida",
         "type": "object"
       },
       "RespuestaLogin": {
@@ -189,6 +665,95 @@
           "uri_otpauth"
         ],
         "title": "RespuestaMfaEnrolar",
+        "type": "object"
+      },
+      "ResultadoImportacion": {
+        "properties": {
+          "advertencias": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Advertencias",
+            "type": "object"
+          },
+          "archivo_sha256": {
+            "title": "Archivo Sha256",
+            "type": "string"
+          },
+          "candidatos_existentes": {
+            "description": "Reutilizados por DNI exacto; nunca se modifican ni fusionan",
+            "title": "Candidatos Existentes",
+            "type": "integer"
+          },
+          "candidatos_nuevos": {
+            "title": "Candidatos Nuevos",
+            "type": "integer"
+          },
+          "columnas_ignoradas": {
+            "description": "Encabezados no reconocidos: no se guardan",
+            "items": {
+              "type": "string"
+            },
+            "title": "Columnas Ignoradas",
+            "type": "array"
+          },
+          "duplicados_en_archivo": {
+            "title": "Duplicados En Archivo",
+            "type": "integer"
+          },
+          "errores": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorFila"
+            },
+            "title": "Errores",
+            "type": "array"
+          },
+          "errores_truncados": {
+            "title": "Errores Truncados",
+            "type": "boolean"
+          },
+          "estado_vacante": {
+            "title": "Estado Vacante",
+            "type": "string"
+          },
+          "filas_con_error": {
+            "title": "Filas Con Error",
+            "type": "integer"
+          },
+          "filas_leidas": {
+            "title": "Filas Leidas",
+            "type": "integer"
+          },
+          "postulaciones_creadas": {
+            "title": "Postulaciones Creadas",
+            "type": "integer"
+          },
+          "simulacion": {
+            "title": "Simulacion",
+            "type": "boolean"
+          },
+          "ya_postulados": {
+            "title": "Ya Postulados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "simulacion",
+          "archivo_sha256",
+          "filas_leidas",
+          "candidatos_nuevos",
+          "candidatos_existentes",
+          "postulaciones_creadas",
+          "ya_postulados",
+          "duplicados_en_archivo",
+          "filas_con_error",
+          "errores",
+          "errores_truncados",
+          "advertencias",
+          "columnas_ignoradas",
+          "estado_vacante"
+        ],
+        "title": "ResultadoImportacion",
         "type": "object"
       },
       "SolicitudActualizarUsuario": {
@@ -501,6 +1066,295 @@
           "creado_en"
         ],
         "title": "UsuarioSalida",
+        "type": "object"
+      },
+      "VacanteActualizar": {
+        "additionalProperties": false,
+        "properties": {
+          "cargo": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cargo"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "id_reclutador": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reasignacion: solo admin",
+            "title": "Id Reclutador"
+          },
+          "numero_posiciones": {
+            "anyOf": [
+              {
+                "maximum": 500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Posiciones"
+          },
+          "ubicacion": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ubicacion"
+          },
+          "version": {
+            "description": "Version leida; si cambio, se responde 409 (concurrencia optimista)",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "VacanteActualizar",
+        "type": "object"
+      },
+      "VacanteCrear": {
+        "additionalProperties": false,
+        "properties": {
+          "cargo": {
+            "examples": [
+              "Analista de Datos Senior"
+            ],
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Cargo",
+            "type": "string"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "id_cliente": {
+            "format": "uuid",
+            "title": "Id Cliente",
+            "type": "string"
+          },
+          "id_reclutador": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Obligatorio para admin. El reclutador se asigna a si mismo.",
+            "title": "Id Reclutador"
+          },
+          "numero_posiciones": {
+            "default": 1,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Numero Posiciones",
+            "type": "integer"
+          },
+          "ubicacion": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ubicacion"
+          }
+        },
+        "required": [
+          "id_cliente",
+          "cargo"
+        ],
+        "title": "VacanteCrear",
+        "type": "object"
+      },
+      "VacanteSalida": {
+        "properties": {
+          "actualizado_en": {
+            "format": "date-time",
+            "title": "Actualizado En",
+            "type": "string"
+          },
+          "cargo": {
+            "title": "Cargo",
+            "type": "string"
+          },
+          "cliente": {
+            "title": "Cliente",
+            "type": "string"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "estado": {
+            "enum": [
+              "borrador",
+              "publicada",
+              "en_proceso",
+              "cerrada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha": {
+            "format": "date-time",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "fecha_cierre": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Cierre"
+          },
+          "fecha_publicacion": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Publicacion"
+          },
+          "id_cliente": {
+            "format": "uuid",
+            "title": "Id Cliente",
+            "type": "string"
+          },
+          "id_reclutador": {
+            "format": "uuid",
+            "title": "Id Reclutador",
+            "type": "string"
+          },
+          "id_vacante": {
+            "format": "uuid",
+            "title": "Id Vacante",
+            "type": "string"
+          },
+          "motivo_cierre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Cierre"
+          },
+          "numero_posiciones": {
+            "title": "Numero Posiciones",
+            "type": "integer"
+          },
+          "reclutador": {
+            "title": "Reclutador",
+            "type": "string"
+          },
+          "total_postulaciones": {
+            "title": "Total Postulaciones",
+            "type": "integer"
+          },
+          "ubicacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ubicacion"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id_vacante",
+          "id_cliente",
+          "cliente",
+          "id_reclutador",
+          "reclutador",
+          "cargo",
+          "descripcion",
+          "ubicacion",
+          "numero_posiciones",
+          "estado",
+          "fecha",
+          "fecha_publicacion",
+          "fecha_cierre",
+          "motivo_cierre",
+          "version",
+          "actualizado_en",
+          "total_postulaciones"
+        ],
+        "title": "VacanteSalida",
         "type": "object"
       },
       "ValidationError": {
@@ -983,6 +1837,858 @@
         ]
       }
     },
+    "/api/v1/candidatos/{id_candidato}/dni": {
+      "get": {
+        "operationId": "revelar_dni_api_v1_candidatos__id_candidato__dni_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_candidato",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Candidato",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DniRevelado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revela el DNI completo (queda auditado)",
+        "tags": [
+          "Candidatos"
+        ]
+      }
+    },
+    "/api/v1/clientes": {
+      "get": {
+        "operationId": "listar_clientes_api_v1_clientes_get",
+        "parameters": [
+          {
+            "description": "Busca en la razon social",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Busca en la razon social",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "activo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Activo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaClientes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista clientes (el rol cliente solo ve el suyo)",
+        "tags": [
+          "Clientes"
+        ]
+      },
+      "post": {
+        "operationId": "crear_cliente_api_v1_clientes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteCrear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClienteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registra un cliente (admin, reclutador)",
+        "tags": [
+          "Clientes"
+        ]
+      }
+    },
+    "/api/v1/clientes/{id_cliente}": {
+      "get": {
+        "operationId": "obtener_cliente_api_v1_clientes__id_cliente__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_cliente",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Cliente",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClienteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detalle de un cliente",
+        "tags": [
+          "Clientes"
+        ]
+      },
+      "patch": {
+        "operationId": "actualizar_cliente_api_v1_clientes__id_cliente__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_cliente",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Cliente",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteActualizar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClienteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Actualiza un cliente (activar/desactivar: solo admin)",
+        "tags": [
+          "Clientes"
+        ]
+      }
+    },
+    "/api/v1/portales": {
+      "get": {
+        "operationId": "listar_portales_api_v1_portales_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "incluir_inactivos",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Incluir Inactivos",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortalSalida"
+                  },
+                  "title": "Response Listar Portales Api V1 Portales Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Catalogo de portales",
+        "tags": [
+          "Portales"
+        ]
+      },
+      "post": {
+        "operationId": "crear_portal_api_v1_portales_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalCrear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Agrega un portal (admin)",
+        "tags": [
+          "Portales"
+        ]
+      }
+    },
+    "/api/v1/portales/{id_portal}": {
+      "patch": {
+        "operationId": "actualizar_portal_api_v1_portales__id_portal__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_portal",
+            "required": true,
+            "schema": {
+              "title": "Id Portal",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalActualizar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Renombra o activa/desactiva un portal (admin)",
+        "tags": [
+          "Portales"
+        ]
+      }
+    },
+    "/api/v1/postulaciones": {
+      "get": {
+        "operationId": "listar_postulaciones_api_v1_postulaciones_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id_vacante",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Vacante",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "recibida",
+                    "preseleccionada",
+                    "entrevista",
+                    "finalista",
+                    "seleccionada",
+                    "descartada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaPostulaciones"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Postulaciones de una vacante (datos personales enmascarados)",
+        "tags": [
+          "Postulaciones"
+        ]
+      }
+    },
+    "/api/v1/postulaciones/importar": {
+      "post": {
+        "operationId": "importar_api_v1_postulaciones_importar_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_importar_api_v1_postulaciones_importar_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoImportacion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Importa postulaciones desde CSV/XLSX (maximo 5 MB y 5 000 filas)",
+        "tags": [
+          "Postulaciones"
+        ]
+      }
+    },
+    "/api/v1/postulaciones/plantilla": {
+      "get": {
+        "operationId": "plantilla_api_v1_postulaciones_plantilla_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Plantilla CSV de importacion (datos ficticios)",
+        "tags": [
+          "Postulaciones"
+        ]
+      }
+    },
     "/api/v1/salud": {
       "get": {
         "operationId": "salud_api_v1_salud_get",
@@ -1376,6 +3082,600 @@
         "summary": "Reinicia el MFA (dispositivo perdido)",
         "tags": [
           "Usuarios"
+        ]
+      }
+    },
+    "/api/v1/vacantes": {
+      "get": {
+        "operationId": "listar_vacantes_api_v1_vacantes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "borrador",
+                    "publicada",
+                    "en_proceso",
+                    "cerrada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id_cliente",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Cliente"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id_reclutador",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Reclutador"
+            }
+          },
+          {
+            "description": "Busca en el cargo",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Busca en el cargo",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaVacantes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lista las vacantes visibles para el usuario",
+        "tags": [
+          "Vacantes"
+        ]
+      },
+      "post": {
+        "operationId": "crear_vacante_api_v1_vacantes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VacanteCrear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VacanteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Crea una vacante en borrador (PN-01)",
+        "tags": [
+          "Vacantes"
+        ]
+      }
+    },
+    "/api/v1/vacantes/{id_vacante}": {
+      "get": {
+        "operationId": "obtener_vacante_api_v1_vacantes__id_vacante__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_vacante",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Vacante",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VacanteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detalle de una vacante",
+        "tags": [
+          "Vacantes"
+        ]
+      },
+      "patch": {
+        "operationId": "actualizar_vacante_api_v1_vacantes__id_vacante__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_vacante",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Vacante",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VacanteActualizar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VacanteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edita una vacante (exige `version`; reasignar reclutador: solo admin)",
+        "tags": [
+          "Vacantes"
+        ]
+      }
+    },
+    "/api/v1/vacantes/{id_vacante}/cerrar": {
+      "post": {
+        "operationId": "cerrar_vacante_api_v1_vacantes__id_vacante__cerrar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_vacante",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Vacante",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CerrarVacante"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VacanteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cierra la vacante con motivo (SV-05 ampliara esta operacion en la Etapa 4)",
+        "tags": [
+          "Vacantes"
+        ]
+      }
+    },
+    "/api/v1/vacantes/{id_vacante}/publicar": {
+      "post": {
+        "operationId": "publicar_vacante_api_v1_vacantes__id_vacante__publicar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_vacante",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Vacante",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VacanteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "borrador -> publicada (valida datos obligatorios). La difusion en portales es SV-02 (Etapa 3)",
+        "tags": [
+          "Vacantes"
+        ]
+      }
+    },
+    "/api/v1/vacantes/{id_vacante}/retirar": {
+      "post": {
+        "operationId": "retirar_vacante_api_v1_vacantes__id_vacante__retirar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_vacante",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Vacante",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VacanteSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "publicada -> borrador (solo sin postulaciones)",
+        "tags": [
+          "Vacantes"
         ]
       }
     }

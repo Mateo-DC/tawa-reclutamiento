@@ -38,7 +38,7 @@ class Auditoria(Base):
     )
     ip_origen: Mapped[str | None] = mapped_column(INET)
     correlacion_id: Mapped[str | None] = mapped_column(String(64))
-    detalle: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    detalle: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 def _ip_valida(ip: str | None) -> str | None:

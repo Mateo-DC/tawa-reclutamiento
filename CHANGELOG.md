@@ -1,6 +1,23 @@
 # Changelog
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado semantico.
 
+## [Sin liberar] - Etapa 2, backend (E1-E5): clientes, vacantes e importacion
+### Agregado
+- **SV-01:** `/clientes` y `/vacantes` (CRUD, estados `borrador -> publicada -> en_proceso -> cerrada`, publicar/retirar/cerrar, asignacion de reclutador solo admin,
+  concurrencia optimista con `version`, paginacion por cursor, busqueda con comodines escapados). Visibilidad por rol (404 para lo no visible).
+- **Importacion** `POST /postulaciones/importar` (CSV/XLSX, simulacion, informe por fila sin datos personales), `GET /postulaciones`, `GET /candidatos/{id}/dni`
+  (auditado), `/portales` (catalogo; admin gestiona), `GET /postulaciones/plantilla`.
+- **Datos personales:** `candidato` con DNI y correo cifrados (AES-256-GCM) e indice ciego (HMAC, `TAWA_CLAVE_INDICE`); `payload_origen` solo con columnas no personales.
+- **Lectura segura de archivos:** limites (5 MB, 5 000 filas), contenido real vs extension, zip-bomb, macros, formulas no evaluadas, defusedxml.
+- Migracion `0003`: `cliente`, `vacante`, `portal_origen` (sembrado: Bumeran, Computrabajo, Carga manual), `candidato` (indice trigram), `postulacion`; FK real `usuario.id_cliente`.
+- Contrato `docs/contratos/openapi.json` regenerado (26 rutas); ADR-004; `docs/importacion-postulaciones.md`.
+- Pruebas: 250 en total (141 nuevas), cobertura 97 %.
+### Cambiado
+- **Un usuario `cliente` exige una empresa** (`id_cliente` obligatorio y existente; CHECK en BD). `POST /usuarios` valida el cliente.
+- Nueva variable obligatoria `TAWA_CLAVE_INDICE` (distinta de `TAWA_CLAVE_CIFRADO`).
+- La auditoria guarda SQL `NULL` (no JSON `null`) cuando no hay detalle.
+- Dependencias nuevas: python-multipart, openpyxl (+et_xmlfile), defusedxml (ahora tambien en ejecucion).
+
 ## [Sin liberar] - Etapa 1, bloque 3 (T8-T12): borde, observabilidad, respaldos, CI y puerta G1
 ### Agregado
 - **Nginx (T8):** plantillas `envsubst`; TLS 1.2/1.3, HSTS configurable, CSP, redireccion HTTP->HTTPS, `limit_req` en `/auth` (30/min) y en la API,

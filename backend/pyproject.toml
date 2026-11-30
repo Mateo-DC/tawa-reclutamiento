@@ -22,7 +22,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["migraciones/"]
 
 [[tool.mypy.overrides]]
-module = ["prometheus_client.*"]
+module = ["prometheus_client.*", "openpyxl.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

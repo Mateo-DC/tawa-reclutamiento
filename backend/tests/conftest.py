@@ -7,6 +7,7 @@ os.environ.setdefault("TAWA_REDIS_URL", "redis://127.0.0.1:1/0")
 os.environ.setdefault("TAWA_JWT_SECRETO", "secreto-de-pruebas-0123456789abcdef0123456789")
 # 32 bytes en base64 (solo para pruebas)
 os.environ.setdefault("TAWA_CLAVE_CIFRADO", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+os.environ.setdefault("TAWA_CLAVE_INDICE", "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=")  # distinta de la de cifrado
 
 import secrets  # noqa: E402
 
@@ -45,3 +46,6 @@ async def bd():
     await admin.execute(f"DROP DATABASE {nombre} WITH (FORCE)")
     await admin.execute(f"DROP ROLE IF EXISTS {ROL_APP}")
     await admin.close()
+
+
+from tests.helpers_api import api  # noqa: E402,F401  (fixture compartida)

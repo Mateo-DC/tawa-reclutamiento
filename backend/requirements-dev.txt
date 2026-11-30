@@ -6,7 +6,6 @@ certifi==2026.11.20
 charset-normalizer==3.5.3
 coverage==7.17.5
 cyclonedx-python-lib==11.13.0
-defusedxml==0.7.1
 filelock==4.3.2
 httpcore==1.0.9
 httpx==0.29.0
