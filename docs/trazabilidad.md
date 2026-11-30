@@ -38,3 +38,10 @@ Estado: ✅ hecho · 🟡 parcial · ⬜ pendiente. Actualizado: Etapa 2, backen
 | RNF-03 acceso, MFA y RBAC | SV-07 + Angular | Guards, una sola rotación concurrente, interfaz por rol | `frontend/src/api.spec.ts` y `test_sv07.py` | G2 | ✅ |
 | RF-03 (parcial) importación desde interfaz | SV-03* + Angular | Validación previa, plantilla CSV e informe | `test_importacion.py` y [demostración](demo-soa.md) | G2 | ✅ |
 | Difusión SOAP simulada | SV-01 + adaptador SOAP | HTTP REST a SOAP 1.1, referencia por versión de vacante y correlación | `test_demo_soa.py` y [demostración](demo-soa.md) | Demo | ✅ |
+
+## Seguimiento y datos de demostración
+
+| Alcance | Implementación | Evidencia |
+|---|---|---|
+| Seguimiento de postulaciones | Cambio de etapa vía REST y desde la SPA. La API valida etapa actual, vacante en proceso y visibilidad por rol | `test_etapas_postulacion.py` |
+| Carga de datos de prueba | Comando Compose manual, cuentas aisladas para dos empresas y datos ficticios de reclutamiento | `test_sembrar_demo.py` y [recorrido de demo](demo-soa.md#datos-listos-para-probar) |

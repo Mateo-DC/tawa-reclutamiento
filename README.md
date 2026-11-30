@@ -21,6 +21,14 @@ curl -k https://localhost:8443/api/v1/salud  # {"estado":"ok",...}   (http://loc
 - Orden de arranque: postgres -> `migrar` (rol migrador, termina) -> api-core (rol app) -> nginx. Nginx incluye la compilación Angular. El servicio `backup` arranca tras postgres.
 - Produccion: certificado real en `infra/nginx/certs/`, `NGINX_HSTS_MAX_AGE=31536000`, repositorio de respaldos externo (`docs/operacion-respaldos.md`).
 
+## Cuentas y datos de prueba
+
+```bash
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm --build sembrar-demo
+```
+
+El comando prepara dos empresas, cuatro vacantes, tres postulaciones y cinco cuentas. Consulta [la tabla de cuentas y variables](docs/demo-soa.md#datos-listos-para-probar).
+
 ## Desarrollo local sin Docker
 
 ```bash

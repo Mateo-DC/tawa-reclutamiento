@@ -23,9 +23,11 @@ export interface Vacante {
   estado: Estado; version: number; total_postulaciones: number; motivo_cierre: string | null;
 }
 export interface Portal {id_portal: number; nombre: string}
+export type EstadoPostulacion = 'recibida' | 'preseleccionada' | 'entrevista' | 'finalista' | 'seleccionada' | 'descartada';
+
 export interface Postulacion {
   id_postulacion: string; candidato: {nombre_completo: string; dni_enmascarado: string};
-  portal: string; estado: string;
+  portal: string; estado: EstadoPostulacion;
 }
 export interface Importacion {
   simulacion: boolean; filas_leidas: number; postulaciones_creadas: number; ya_postulados: number;

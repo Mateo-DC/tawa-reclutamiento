@@ -9,7 +9,29 @@ Usa datos ficticios. La difusión SOAP se simula y la importación consume archi
 3. Si aún no tienes administrador, créalo con el comando de la sección **Arranque (desarrollo)** del [README](../README.md). Abre [el portal](https://localhost:8443/) y confía en el certificado de desarrollo de tu instalación.
 4. Ingresa como administrador. Si es el primer acceso, registra la clave Base32 en tu aplicación TOTP, verifica el código y guarda los códigos de recuperación que aparecen.
 
-## Recorrido
+## Datos listos para probar
+
+Con el parche aplicado, carga el escenario desde la raíz del repositorio:
+
+```bash
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm --build sembrar-demo
+```
+
+El comando funciona con `TAWA_ENTORNO=desarrollo`. Si quieres fijar las claves iniciales, añade estos nombres a tu `infra/.env` y asigna a cada uno una contraseña distinta de al menos 12 caracteres. En blanco, se genera una clave aleatoria por cuenta y se muestra en la terminal al crearla.
+
+| Correo | Rol | Variable de clave inicial |
+|---|---|---|
+| `admin@demo.example.org` | Administrador con TOTP | `TAWA_DEMO_ADMIN_CLAVE` |
+| `reclutador-a@demo.example.org` | Reclutador de Horizonte | `TAWA_DEMO_RECLUTADOR_A_CLAVE` |
+| `reclutador-b@demo.example.org` | Reclutador de Vértice | `TAWA_DEMO_RECLUTADOR_B_CLAVE` |
+| `cliente-a@demo.example.org` | Cliente de Horizonte | `TAWA_DEMO_CLIENTE_A_CLAVE` |
+| `cliente-b@demo.example.org` | Cliente de Vértice | `TAWA_DEMO_CLIENTE_B_CLAVE` |
+
+El comando añade dos empresas, una vacante por cada estado y tres postulaciones ficticias en **[Demo] Especialista de datos**. Puedes repetirlo sobre el mismo volumen. Conserva contraseñas, MFA y cambios posteriores en los registros existentes. Las claves del `.env` se usan únicamente al dar de alta la cuenta. Si encuentra un conflicto, revierte la carga completa.
+
+Entra con el reclutador A, abre **[Demo] Especialista de datos** y usa **Cambiar etapa** en una postulación. El flujo avanza de recibida a preseleccionada, entrevista, finalista y seleccionada. Puedes descartar antes de seleccionar. La API registra cada transición y rechaza cambios fuera del alcance del reclutador, con etapas desactualizadas o en vacantes cerradas. Comprueba el aislamiento entrando luego con el reclutador B o con cualquiera de las dos cuentas cliente.
+
+## Recorrido desde cero
 
 1. En **Clientes**, registra una empresa de prueba. Puedes usar el RUC de ejemplo `20100070970` en la base de desarrollo.
 2. En **Usuarios**, crea un reclutador. Para probar la vista de solo lectura, crea también un usuario cliente vinculado a la empresa.

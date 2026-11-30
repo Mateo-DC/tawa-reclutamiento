@@ -1,6 +1,12 @@
 # Changelog
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado semantico.
 
+## [Sin liberar] - Datos de demostración y seguimiento de postulaciones
+
+- Comando Compose `sembrar-demo` para desarrollo. Crea cinco cuentas con claves iniciales configurables o aleatorias, dos empresas, cuatro vacantes y tres postulaciones. La operación es atómica y conserva los registros existentes al repetirse.
+- Seguimiento de postulaciones desde el detalle de la vacante. La API valida la transición y el estado leído, aplica los permisos y registra el cambio en la auditoría.
+- Contrato OpenAPI actualizado y pruebas de aislamiento, repetición de la carga, reversión y cambios de etapa.
+
 ## [Sin liberar] - Etapa 2, frontend (E6-E8) y demostración SOA
 
 ### Agregado

@@ -72,3 +72,12 @@ class PortalCrear(Estricto):
 class PortalActualizar(Estricto):
     nombre: str | None = Field(default=None, min_length=2, max_length=80)
     activo: bool | None = None
+
+
+class CambioEstadoPostulacion(Estricto):
+    estado_actual: EstadoPostulacion
+    estado: EstadoPostulacion
+
+
+class EstadoPostulacionSalida(BaseModel):
+    estado: EstadoPostulacion

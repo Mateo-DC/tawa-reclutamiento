@@ -11,8 +11,10 @@ from api_core.identidad.dependencias import IP, Sesion, UsuarioActual, requiere_
 from api_core.identidad.modelos import Rol, Usuario
 from api_core.postulaciones import archivos, servicio
 from api_core.postulaciones.esquemas import (
+    CambioEstadoPostulacion,
     DniRevelado,
     EstadoPostulacion,
+    EstadoPostulacionSalida,
     PaginaPostulaciones,
     PortalActualizar,
     PortalCrear,
@@ -81,6 +83,23 @@ async def listar_postulaciones(
 ) -> PaginaPostulaciones:
     items, siguiente = await servicio.listar(sesion, actor, id_vacante, estado, limite, cursor)
     return PaginaPostulaciones(items=items, siguiente_cursor=siguiente)
+
+
+@router.patch(
+    "/{id_vacante}/{id_postulacion}/estado",
+    response_model=EstadoPostulacionSalida,
+    responses={403: _ERR, 404: _ERR, 409: _ERR, 422: _ERR},
+    summary="Avanza o descarta una postulación de una vacante en proceso",
+)
+async def cambiar_estado(
+    id_vacante: uuid.UUID,
+    id_postulacion: uuid.UUID,
+    datos: CambioEstadoPostulacion,
+    actor: Gestiona,
+    sesion: Sesion,
+    ip: IP,
+) -> EstadoPostulacionSalida:
+    return await servicio.cambiar_estado(sesion, actor, id_vacante, id_postulacion, datos, ip)
 
 
 @router_candidatos.get(

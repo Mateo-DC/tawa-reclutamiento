@@ -34,6 +34,41 @@
         "title": "Body_importar_api_v1_postulaciones_importar_post",
         "type": "object"
       },
+      "CambioEstadoPostulacion": {
+        "additionalProperties": false,
+        "properties": {
+          "estado": {
+            "enum": [
+              "recibida",
+              "preseleccionada",
+              "entrevista",
+              "finalista",
+              "seleccionada",
+              "descartada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "estado_actual": {
+            "enum": [
+              "recibida",
+              "preseleccionada",
+              "entrevista",
+              "finalista",
+              "seleccionada",
+              "descartada"
+            ],
+            "title": "Estado Actual",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado_actual",
+          "estado"
+        ],
+        "title": "CambioEstadoPostulacion",
+        "type": "object"
+      },
       "CandidatoResumen": {
         "properties": {
           "dni_enmascarado": {
@@ -285,6 +320,27 @@
           "mensaje"
         ],
         "title": "ErrorRespuesta",
+        "type": "object"
+      },
+      "EstadoPostulacionSalida": {
+        "properties": {
+          "estado": {
+            "enum": [
+              "recibida",
+              "preseleccionada",
+              "entrevista",
+              "finalista",
+              "seleccionada",
+              "descartada"
+            ],
+            "title": "Estado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "title": "EstadoPostulacionSalida",
         "type": "object"
       },
       "EstadoSalud": {
@@ -2745,6 +2801,104 @@
           }
         ],
         "summary": "Plantilla CSV de importacion (datos ficticios)",
+        "tags": [
+          "Postulaciones"
+        ]
+      }
+    },
+    "/api/v1/postulaciones/{id_vacante}/{id_postulacion}/estado": {
+      "patch": {
+        "operationId": "cambiar_estado_api_v1_postulaciones__id_vacante___id_postulacion__estado_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id_vacante",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Vacante",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id_postulacion",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id Postulacion",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioEstadoPostulacion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoPostulacionSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Avanza o descarta una postulación de una vacante en proceso",
         "tags": [
           "Postulaciones"
         ]

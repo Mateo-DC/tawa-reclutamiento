@@ -27,8 +27,11 @@ from api_core.identidad.modelos import Reclutador, Rol, Usuario
 from api_core.identidad.perfil import id_reclutador_de
 from api_core.postulaciones import archivos, formatos
 from api_core.postulaciones.esquemas import (
+    CambioEstadoPostulacion,
     CandidatoResumen,
     ErrorFila,
+    EstadoPostulacion,
+    EstadoPostulacionSalida,
     PostulacionSalida,
     ResultadoImportacion,
 )
@@ -334,3 +337,50 @@ async def revelar_dni(sesion: AsyncSession, actor: Usuario, id_candidato: uuid.U
     )
     await sesion.commit()
     return dni_de(c)
+
+
+TRANSICIONES: dict[EstadoPostulacion, tuple[EstadoPostulacion, ...]] = {
+    "recibida": ("preseleccionada", "descartada"),
+    "preseleccionada": ("entrevista", "descartada"),
+    "entrevista": ("finalista", "descartada"),
+    "finalista": ("seleccionada", "descartada"),
+    "seleccionada": (),
+    "descartada": (),
+}
+
+
+async def cambiar_estado(
+    sesion: AsyncSession,
+    actor: Usuario,
+    id_vacante: uuid.UUID,
+    id_postulacion: uuid.UUID,
+    datos: CambioEstadoPostulacion,
+    ip: str | None,
+) -> EstadoPostulacionSalida:
+    vacante = await vacantes.cargar(sesion, actor, id_vacante, bloquear=True)
+    postulacion = await sesion.scalar(
+        select(Postulacion).where(
+            Postulacion.id_vacante == id_vacante,
+            Postulacion.id_postulacion == id_postulacion,
+        )
+    )
+    if postulacion is None:
+        raise ErrorNegocio("POSTULACION_NO_ENCONTRADA", "No se encontró la postulación.", 404)
+    if vacante.estado != "en_proceso":
+        raise ErrorNegocio("VACANTE_FUERA_DE_PROCESO", "La vacante debe estar en proceso.", 409)
+    if postulacion.estado != datos.estado_actual:
+        raise ErrorNegocio("POSTULACION_DESACTUALIZADA", "La postulación cambió. Actualiza el listado.", 409)
+    if datos.estado not in TRANSICIONES[datos.estado_actual]:
+        raise ErrorNegocio("TRANSICION_POSTULACION_INVALIDA", "El cambio de etapa no está permitido.", 409)
+    postulacion.estado = datos.estado
+    registrar(
+        sesion,
+        accion="postulacion_estado_cambiado",
+        entidad="postulacion",
+        id_usuario=actor.id_usuario,
+        id_entidad=str(id_postulacion),
+        ip=ip,
+        detalle={"estado_anterior": datos.estado_actual, "estado": datos.estado},
+    )
+    await sesion.commit()
+    return EstadoPostulacionSalida(estado=datos.estado)

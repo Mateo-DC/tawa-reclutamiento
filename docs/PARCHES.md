@@ -16,3 +16,7 @@ git apply --index NNNN-descripcion.patch    # aplica y deja los cambios en el ar
 ## 0004-etapa2-demo-soa.patch
 
 Base esperada: Etapa 2 backend (`0adbc68` en el repositorio entregado). Si el árbol proviene del ZIP con terminaciones CRLF, usa `git -c core.autocrlf=true apply --check 0004-etapa2-demo-soa.patch` y luego `git -c core.autocrlf=true apply 0004-etapa2-demo-soa.patch`. Puedes revisar los cambios con `git diff` y preparar tu propio commit.
+
+## 0005-semilla-demo-seguimiento.patch
+
+Base esperada: proyecto con `0004-etapa2-demo-soa.patch` aplicado. Revisa con `git apply --check 0005-semilla-demo-seguimiento.patch` y luego aplica con `git apply 0005-semilla-demo-seguimiento.patch`. En un árbol CRLF usa `git -c core.autocrlf=true apply`.

@@ -2,9 +2,25 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { Api, Importacion, Pagina, Portal, Postulacion, Sesion, Vacante } from './api';
+import { Api, EstadoPostulacion, Importacion, Pagina, Portal, Postulacion, Sesion, Vacante } from './api';
 import { Operacion, invalido } from './operacion';
 import { ESTADOS } from './vacantes';
+
+const ETAPAS: Record<EstadoPostulacion, string> = {
+  recibida: 'Recibida',
+  preseleccionada: 'Preseleccionada',
+  entrevista: 'Entrevista',
+  finalista: 'Finalista',
+  seleccionada: 'Seleccionada',
+  descartada: 'Descartada',
+};
+
+const SIGUIENTE: Partial<Record<EstadoPostulacion, EstadoPostulacion>> = {
+  recibida: 'preseleccionada',
+  preseleccionada: 'entrevista',
+  entrevista: 'finalista',
+  finalista: 'seleccionada',
+};
 
 @Component({
   imports: [RouterLink, ReactiveFormsModule, MatButtonModule],
@@ -19,6 +35,8 @@ export class Detalle extends Operacion {
   private readonly recurso = '/vacantes/' + this.id;
   readonly gestiona = this.sesion.perfil()?.rol !== 'cliente';
   readonly estados = ESTADOS;
+  readonly etapas = ETAPAS;
+  readonly siguienteEtapa = SIGUIENTE;
   readonly vacante = signal<Vacante | null>(null);
   readonly portales = signal<Portal[]>([]);
   readonly postulaciones = signal<Postulacion[]>([]);
@@ -91,6 +109,27 @@ export class Detalle extends Operacion {
       enlace.download = 'plantilla-postulaciones.csv';
       enlace.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+  cambiarEtapa(postulacion: Postulacion, selector: HTMLSelectElement) {
+    const estado = selector.value;
+    if (estado !== 'descartada' && estado !== SIGUIENTE[postulacion.estado]) return;
+    return this.ejecutar(async () => {
+      const actualizado = await this.api.patch<{estado: EstadoPostulacion}>(
+        '/postulaciones/' + this.id + '/' + postulacion.id_postulacion + '/estado',
+        {estado_actual: postulacion.estado, estado},
+      );
+      this.postulaciones.update(items => items.map(item => item.id_postulacion === postulacion.id_postulacion
+        ? {...item, estado: actualizado.estado}
+        : item));
+      selector.selectedIndex = 0;
+      this.aviso.set('Etapa de postulación actualizada.');
+    });
+  }
+  actualizarPostulaciones() {
+    return this.ejecutar(async () => {
+      this.vacante.set(await this.api.get<Vacante>(this.recurso));
+      await this.listar();
     });
   }
   private async listar(mas = false) {

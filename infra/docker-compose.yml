@@ -114,7 +114,7 @@ services:
   api-core:
     <<: *backend
     networks: [interna, integracion]
-    environment:
+    environment: &entorno_api
       TAWA_SOAP_DEMO_URL: ${TAWA_SOAP_DEMO_URL-http://soap-workin:8090/soap}
       TAWA_ENTORNO: ${TAWA_ENTORNO:-desarrollo}
       TAWA_NIVEL_LOG: ${TAWA_NIVEL_LOG:-INFO}
@@ -138,6 +138,21 @@ services:
       timeout: 5s
       retries: 6
       start_period: 15s
+
+  sembrar-demo:
+    <<: *backend
+    profiles: [demo]
+    restart: "no"
+    command: ["python", "-m", "api_core.sembrar_demo"]
+    environment:
+      <<: *entorno_api
+      TAWA_DEMO_ADMIN_CLAVE: ${TAWA_DEMO_ADMIN_CLAVE:-}
+      TAWA_DEMO_RECLUTADOR_A_CLAVE: ${TAWA_DEMO_RECLUTADOR_A_CLAVE:-}
+      TAWA_DEMO_RECLUTADOR_B_CLAVE: ${TAWA_DEMO_RECLUTADOR_B_CLAVE:-}
+      TAWA_DEMO_CLIENTE_A_CLAVE: ${TAWA_DEMO_CLIENTE_A_CLAVE:-}
+      TAWA_DEMO_CLIENTE_B_CLAVE: ${TAWA_DEMO_CLIENTE_B_CLAVE:-}
+    depends_on:
+      migrar: {condition: service_completed_successfully}
 
   soap-workin:
     build: ./soap-workin

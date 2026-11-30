@@ -83,13 +83,35 @@
   }
   @if (gestiona) {
     <section class="panel tabla">
-      <h2>Postulaciones ({{v.total_postulaciones}})</h2>
+      <div class="encabezado">
+        <h2>Postulaciones ({{v.total_postulaciones}})</h2>
+        <button mat-button (click)="actualizarPostulaciones()" [disabled]="ocupado()">Actualizar listado</button>
+      </div>
       <table>
-        <thead><tr><th>Candidato</th><th>DNI</th><th>Origen</th><th>Estado</th></tr></thead>
+        <thead><tr><th>Candidato</th><th>DNI</th><th>Origen</th><th>Estado</th>@if (v.estado === 'en_proceso') {<th>Cambiar etapa</th>}</tr></thead>
         <tbody>
           @for (p of postulaciones(); track p.id_postulacion) {
-            <tr><td>{{p.candidato.nombre_completo}}</td><td>{{p.candidato.dni_enmascarado}}</td><td>{{p.portal}}</td><td>{{p.estado}}</td></tr>
-          } @empty { @if (!ocupado()) {<tr><td colspan="4">No hay postulaciones registradas.</td></tr>} }
+            <tr>
+              <td>{{p.candidato.nombre_completo}}</td><td>{{p.candidato.dni_enmascarado}}</td>
+              <td>{{p.portal}}</td><td>{{etapas[p.estado]}}</td>
+              @if (v.estado === 'en_proceso') {
+                <td>
+                  @if (siguienteEtapa[p.estado]; as siguiente) {
+                    <div class="acciones">
+                      <select #etapa [attr.aria-label]="'Nueva etapa de ' + p.candidato.nombre_completo" [disabled]="ocupado()">
+                        <option value="">Selecciona</option>
+                        <option [value]="siguiente">{{etapas[siguiente]}}</option>
+                        <option value="descartada">Descartada</option>
+                      </select>
+                      <button mat-button [disabled]="ocupado()" [attr.aria-label]="'Aplicar etapa de ' + p.candidato.nombre_completo" (click)="cambiarEtapa(p, etapa)">Aplicar</button>
+                    </div>
+                  } @else {
+                    <span>Etapa final</span>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty { @if (!ocupado()) {<tr><td [attr.colspan]="v.estado === 'en_proceso' ? 5 : 4">No hay postulaciones registradas.</td></tr>} }
         </tbody>
       </table>
       @if (cursor()) {<button mat-button (click)="mas()" [disabled]="ocupado()">Cargar más</button>}
