@@ -1,0 +1,9 @@
+dni,nombre_completo,correo,telefono,fecha_postulacion,cargo_postulado,ciudad,expectativa_salarial,educacion,experiencia_anios
+45821903,Camila Valdivia Ríos,camila.valdivia@correo.pe,987654321,2026-02-10,Analista de Datos,Lima,4800,Universitaria,3
+71904328,Diego Mendoza Quispe,diego.mendoza@correo.pe,945123890,2026-02-12,Especialista de Datos,Arequipa,5500,Postgrado,5
+48210945,Valeria Paredes Salazar,valeria.paredes@correo.pe,912345678,2026-02-14,Desarrollador Backend,Lima,6200,Universitaria,4
+73491022,Jorge Luis Huamán Torres,jorge.huaman@correo.pe,998877665,2026-02-15,Asistente de Recursos Humanos,Trujillo,2800,Técnica,2
+41098234,Sofía Castellanos Vega,sofia.castellanos@correo.pe,965432109,2026-02-18,Ingeniero de Soporte Cloud,Lima,5200,Universitaria,3
+75123890,Mateo Fernández Chávez,mateo.fernandez@correo.pe,934567812,2026-02-20,Analista QA,Cusco,3900,Universitaria,2
+46901287,Lucía Rojas Espinoza,lucia.rojas@correo.pe,976543210,2026-02-22,Scrum Master,Lima,7000,Postgrado,6
+70894512,Andrés Guzmán Alarcón,andres.guzman@correo.pe,923456789,2026-02-25,Desarrollador Frontend,Piura,4500,Técnica,3

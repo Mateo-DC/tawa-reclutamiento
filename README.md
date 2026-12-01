@@ -41,3 +41,11 @@ make lint tipos pruebas auditar
 
 `backend/api_core` (modulos por servicio) · `backend/migraciones` (Alembic) · `frontend/` (Angular 22) · `infra/` (incluye el adaptador SOAP de demostración) · `docs/` (trazabilidad, ADR, contratos, operacion, evidencias G1, PARCHES) · `scripts/` · `.github/` (CI).
 Actualizaciones posteriores: ver `docs/PARCHES.md`.
+
+| Cuenta                          | Variable opcional en `infra/.env` |
+| ------------------------------- | --------------------------------- |
+| `admin@demo.example.org`        | `TAWA_DEMO_ADMIN_CLAVE`           |
+| `reclutador-a@demo.example.org` | `TAWA_DEMO_RECLUTADOR_A_CLAVE`    |
+| `reclutador-b@demo.example.org` | `TAWA_DEMO_RECLUTADOR_B_CLAVE`    |
+| `cliente-a@demo.example.org`    | `TAWA_DEMO_CLIENTE_A_CLAVE`       |
+| `cliente-b@demo.example.org`    | `TAWA_DEMO_CLIENTE_B_CLAVE`       |
