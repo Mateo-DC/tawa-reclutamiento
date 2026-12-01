@@ -110,21 +110,21 @@ jobs:
       - name: Build adaptador SOAP de demostracion
         run: docker build -t tawa/soap-workin:ci infra/soap-workin
       - name: Trivy - api-core (CRITICAL/HIGH con correccion disponible => falla)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: tawa/api-core:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
       - name: Trivy - postgres + pgBackRest
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: tawa/postgres-pgbackrest:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
       - name: Trivy - configuracion del Dockerfile de la API
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: backend
